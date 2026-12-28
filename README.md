@@ -13,7 +13,7 @@ Use `$mujoco` in Codex to build robot scenes, check collisions, and control actu
 | Example | What you can do |
 | --- | --- |
 | [Panda modern lab](examples/panda_modern_lab/) | Inspect the [Blender project](examples/panda_modern_lab/panda_lab.blend), operate the arm in [Studio](examples/panda_modern_lab/scene.studio.xml), or run contact tests on the [physics model](examples/panda_modern_lab/scene.xml). |
-| [MicroDuck](examples/microduck/) | Run nine pretrained policies on CPU, walk the robot with keyboard controls, or check a motion sequence without a window. Use its [separate environment](examples/microduck/requirements.txt). |
+| [MicroDuck](examples/microduck/) | Run nine pretrained policies on CPU, walk the robot with keyboard controls, or check a motion sequence without a window. Install the [policy dependencies](examples/microduck/requirements.txt). |
 
 The examples and scene checks in this README were validated with Codex GPT-6.3.
 
@@ -81,14 +81,15 @@ The second check compares the detailed Studio scene with the recorded physics re
 
 ## Software requirements
 
-The table lists versions used on Apple Silicon Macs. Choose the tools for your workflow.
+This project targets MuJoCo 4. Both examples use the same simulation versions. The table lists versions used on Apple Silicon Macs.
 
 | Workflow | Software and official links |
 | --- | --- |
 | Simulation | [Python](https://www.python.org/downloads/) 3.12.12, [MuJoCo](https://pypi.org/project/mujoco/4.0.0/) 4.0.0, [NumPy](https://numpy.org/install/) 2.4.4 |
 | Live Filament rendering | [MuJoCo Studio](https://pypi.org/project/mujoco-studio/4.0.0/) 4.0.0 in the same environment as MuJoCo |
 | Panda contact tests | [SciPy](https://scipy.org/install/) 1.18.1 |
-| Classic viewer | Python 3.11.8, [MuJoCo](https://pypi.org/project/mujoco/3.7.0/) 3.7.0, NumPy 2.3.2 |
+| Classic viewer | Included with MuJoCo 4.0.0. Use `mjpython` for passive windows on macOS. |
+| MicroDuck policies | [ONNX Runtime](https://pypi.org/project/onnxruntime/1.23.2/) 1.23.2 and [BAM](https://github.com/Rhoban/bam/tree/62bd8ce12154340be97e06f7f41a0ca8f116d967) 1.0.1 |
 | Asset downloads | [curl](https://curl.se/download.html) 8.7.1 for [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), [Poly Haven](https://polyhaven.com/textures), and [ambientCG](https://ambientcg.com/) |
 | Modeling and GLB export | [Blender](https://www.blender.org/download/) 5.2.1 |
 | Static Filament previews | Blender, [Node.js](https://nodejs.org/en/download) 18+ with [npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm/), and [Chrome](https://www.google.com/chrome/) with WebGL 2 |

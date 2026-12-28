@@ -13,7 +13,7 @@ import onnxruntime as ort
 from bam.model import load_model
 from bam.mujoco import MujocoController
 
-from assets import DEFAULT_CACHE, lock, verify
+from assets import DEFAULT_CACHE, ROOT, lock, verify
 from policies import POLICIES, catalog
 
 # 阅读主线：从 step() 开始，再看它调用的 observation() 和 apply_action()。
@@ -54,6 +54,14 @@ OBS_NAMES = "base_ang_vel,projected_gravity,joint_pos,joint_vel,actions,command,
 # 物理以 200 Hz 积分；每 4 个物理步推理一次策略，即 50 Hz 控制。
 DT = 0.005
 DECIMATION = 4
+VERSIONS = json.loads((ROOT / "contract.json").read_text(encoding="utf-8"))["versions"]
+
+
+def dependency_versions():
+    return {
+        name: version(name)
+        for name in ("numpy", "mujoco", "onnxruntime", "better-actuator-models")
+    }
 
 
 def vector(value, length, label):
@@ -121,15 +129,12 @@ class Runtime:
         # 启动只验证本地资产；下载由 assets.py prepare 显式完成。
         self.cache = verify(cache)
         self.catalog = catalog(self.cache)
-        for name, expected in [
-            ("numpy", "2.3.2"),
-            ("mujoco", "3.7.0"),
-            ("onnxruntime", "1.23.2"),
-            ("better-actuator-models", "1.0.1"),
-        ]:
-            if version(name) != expected:
+        for name, installed in dependency_versions().items():
+            expected = VERSIONS["bam" if name == "better-actuator-models" else name]
+            if installed != expected:
                 raise ValueError(
-                    f"dependency mismatch: {name}; install requirements.txt"
+                    f"dependency mismatch: expected {name}=={expected}, found {installed}. "
+                    "Install requirements.txt in a clean Python 3.12 environment."
                 )
         provenance = json.loads(
             distribution("better-actuator-models").read_text("direct_url.json") or "{}"

@@ -1,6 +1,6 @@
 # Blender modeling and Filament previews
 
-Use the skill directory as the working directory for these examples. Resolve scene paths separately. Run only the stages the user needs. Static workflow tested on macOS arm64 with Python 3.11, MuJoCo 3.7, NumPy, Blender 5.2, Node 18 and Chrome.
+Use the skill directory as the working directory for these examples. Resolve scene paths separately. Run only the stages the user needs. Use Python 3.12, MuJoCo 4 and NumPy for scene processing. The static workflow also uses Blender 5.2, Node 18 or later and Chrome.
 
 - Existing MJCF → PNG. Use the default MuJoCo renderer for routine inspection or `--backend filament` for PBR presentation.
 - Existing MJCF → editable geometry. Use `--backend blender` to save a packed Blender project and GLB at the selected pose. This only needs Python, MuJoCo, NumPy and Blender.

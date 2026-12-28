@@ -5,8 +5,8 @@
   "assets": "assets.lock.json",
   "versions": {
     "python": "3.12.12",
-    "numpy": "2.3.2",
-    "mujoco": "3.7.0",
+    "numpy": "2.4.4",
+    "mujoco": "4.0.0",
     "onnxruntime": "1.23.2",
     "bam": "1.0.1",
     "bam_commit": "62bd8ce12154340be97e06f7f41a0ca8f116d967"

@@ -112,21 +112,25 @@ def run(cache=DEFAULT_CACHE, *, mode="walk", ball=False):
     trace = hashlib.sha256()
     events = []
     print(
-        "在本终端输入小写按键（不是 MuJoCo 窗口）：w 前进，a 左转，d 右转，空格/s 停止，q 退出。",
+        "Type lowercase keys in this terminal. Use w to move forward, a/d to turn, "
+        "space or s to stop, and q to quit.",
         flush=True,
     )
     print(
-        "指令保持到下一次按键；松键不会停止。未知键忽略。鼠标只调整视图，不影响物理。",
+        "Commands stay active after key release. Unknown keys are ignored. "
+        "Mouse input only changes the view.",
         flush=True,
     )
     print(
-        "walk：y 坐下/站起，g 俯身拾取动作，k/l 左/右踢球，r 单次翻滚。"
+        "Walk mode uses y to sit or stand, g to reach down, k/l to kick left or right, "
+        "and r for a single roll."
         if mode == "walk"
-        else "roller：w 前进，a/d 相对航向误差 ±0.5 rad，c 蹲伏。",
+        else "Roller mode uses w for forward motion, a/d for ±0.5 rad heading error, and c to crouch.",
         flush=True,
     )
     print(
-        "先空格停止并等待站稳，再触发动作；动作期间空格清除运动目标，q 立即退出。",
+        "Press space and wait for balance before starting an action. During an action, "
+        "space clears the motion target and q quits immediately.",
         flush=True,
     )
     with TerminalInput() as terminal:

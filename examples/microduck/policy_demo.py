@@ -8,7 +8,7 @@ import sys
 from assets import DEFAULT_CACHE, lock
 from behaviors import ACTION_KEYS, Behaviors, CONTROL_DT
 from policies import POLICIES
-from runtime import Runtime
+from runtime import Runtime, dependency_versions
 
 
 def demo(policy, cache=DEFAULT_CACHE):
@@ -72,6 +72,7 @@ if __name__ == "__main__":
     result = {
         "platform": platform.platform(),
         "python": platform.python_version(),
+        "dependencies": dependency_versions(),
         "policy_revision": lock()["policy_revision"],
         "scope": "policy execution and upright recovery; not task success",
         "runs": [demo(name, args.cache) for name in names],

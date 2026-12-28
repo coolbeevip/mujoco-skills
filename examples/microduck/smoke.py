@@ -4,12 +4,11 @@ import argparse
 import json
 import platform
 import sys
-from importlib.metadata import version
 
 import numpy as np
 
 from assets import DEFAULT_CACHE, lock
-from runtime import Runtime
+from runtime import Runtime, dependency_versions
 
 
 def smoke(cache=DEFAULT_CACHE):
@@ -35,10 +34,7 @@ def smoke(cache=DEFAULT_CACHE):
         "fall_detection_verified": False,
         "platform": platform.platform(),
         "python": platform.python_version(),
-        "dependencies": {
-            name: version(name)
-            for name in ["numpy", "mujoco", "onnxruntime", "better-actuator-models"]
-        },
+        "dependencies": dependency_versions(),
         "model_revision": lock()["model_revision"],
         "bam_revision": lock()["bam_revision"],
         "seed": 0,

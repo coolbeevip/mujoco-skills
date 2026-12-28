@@ -6,10 +6,9 @@ import argparse
 import json
 import platform
 import sys
-from importlib.metadata import version
 
 from assets import DEFAULT_CACHE, lock
-from runtime import DT, Runtime
+from runtime import DT, Runtime, dependency_versions
 
 
 @dataclass
@@ -261,10 +260,7 @@ def run_group(cache=DEFAULT_CACHE):
         model_revision=lock()["model_revision"],
         policy_revision=lock()["policy_revision"],
         bam_revision=lock()["bam_revision"],
-        dependencies={
-            name: version(name)
-            for name in ("numpy", "mujoco", "onnxruntime", "better-actuator-models")
-        },
+        dependencies=dependency_versions(),
         runs=[],
     )
     try:

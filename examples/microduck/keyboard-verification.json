@@ -10,12 +10,24 @@
         0,
         0
       ],
+      "response": "command updated",
+      "behavior": {
+        "mode": "walk",
+        "active": null,
+        "stage": "idle",
+        "action_control_steps": 0,
+        "recovery_control_steps": 0,
+        "completed_windows": [],
+        "action_success_verified": false,
+        "allowed_contact_steps": 0,
+        "max_tilt_deg": 1.5757817275840145
+      },
       "position_m": [
-        0.0031490856626316954,
-        -0.00008048095565587047,
-        0.11621410686385145
+        0.0020496450432581745,
+        -0.00021504038260080363,
+        0.1162822643068216
       ],
-      "yaw_rad": 0.02800319898609953
+      "yaw_rad": 0.02560004511965537
     },
     {
       "key": " ",
@@ -25,12 +37,24 @@
         0,
         0
       ],
+      "response": "command updated",
+      "behavior": {
+        "mode": "walk",
+        "active": null,
+        "stage": "idle",
+        "action_control_steps": 0,
+        "recovery_control_steps": 0,
+        "completed_windows": [],
+        "action_success_verified": false,
+        "allowed_contact_steps": 0,
+        "max_tilt_deg": 4.095072168051954
+      },
       "position_m": [
-        0.7721915112365562,
-        -0.05973966360907508,
-        0.11977282244771499
+        0.7384633765670392,
+        -0.09827236944416766,
+        0.1147389190423036
       ],
-      "yaw_rad": -0.31440678117945037
+      "yaw_rad": -0.4035232074511115
     },
     {
       "key": "a",
@@ -40,12 +64,24 @@
         0,
         1.2
       ],
+      "response": "command updated",
+      "behavior": {
+        "mode": "walk",
+        "active": null,
+        "stage": "idle",
+        "action_control_steps": 0,
+        "recovery_control_steps": 0,
+        "completed_windows": [],
+        "action_success_verified": false,
+        "allowed_contact_steps": 0,
+        "max_tilt_deg": 4.095072168051954
+      },
       "position_m": [
-        0.7922549091540255,
-        -0.07965003770033893,
-        0.11609327344191546
+        0.7387840058517486,
+        -0.0993551637282587,
+        0.11623775449763697
       ],
-      "yaw_rad": 0.18706393800659674
+      "yaw_rad": -0.5188511671493928
     },
     {
       "key": "s",
@@ -55,12 +91,24 @@
         0,
         0
       ],
+      "response": "command updated",
+      "behavior": {
+        "mode": "walk",
+        "active": null,
+        "stage": "idle",
+        "action_control_steps": 0,
+        "recovery_control_steps": 0,
+        "completed_windows": [],
+        "action_success_verified": false,
+        "allowed_contact_steps": 0,
+        "max_tilt_deg": 4.826251380709864
+      },
       "position_m": [
-        0.7684723722954269,
-        -0.04907322717686505,
-        0.12178992124115652
+        0.7487337379400756,
+        -0.08500196874666567,
+        0.12235162787476218
       ],
-      "yaw_rad": 3.7980410862927743
+      "yaw_rad": 1.1107873436814755
     },
     {
       "key": "d",
@@ -70,12 +118,24 @@
         0,
         -1.2
       ],
+      "response": "command updated",
+      "behavior": {
+        "mode": "walk",
+        "active": null,
+        "stage": "idle",
+        "action_control_steps": 0,
+        "recovery_control_steps": 0,
+        "completed_windows": [],
+        "action_success_verified": false,
+        "allowed_contact_steps": 0,
+        "max_tilt_deg": 4.826251380709864
+      },
       "position_m": [
-        0.7852670893415946,
-        -0.057035769301352596,
-        0.11632898900912877
+        0.7635535397405923,
+        -0.09291653948511247,
+        0.11620484553136255
       ],
-      "yaw_rad": 3.8323293114615296
+      "yaw_rad": 1.1330749265924631
     },
     {
       "key": "s",
@@ -85,12 +145,24 @@
         0,
         0
       ],
+      "response": "command updated",
+      "behavior": {
+        "mode": "walk",
+        "active": null,
+        "stage": "idle",
+        "action_control_steps": 0,
+        "recovery_control_steps": 0,
+        "completed_windows": [],
+        "action_success_verified": false,
+        "allowed_contact_steps": 0,
+        "max_tilt_deg": 4.826251380709864
+      },
       "position_m": [
-        0.7845163352403972,
-        -0.06004432099262309,
-        0.1140145285174604
+        0.7626484666413286,
+        -0.08931869926672431,
+        0.11432914115487562
       ],
-      "yaw_rad": 3.5265681804935496
+      "yaw_rad": 0.8294468023023986
     },
     {
       "key": "q",
@@ -100,12 +172,24 @@
         0,
         0
       ],
+      "response": "quit",
+      "behavior": {
+        "mode": "walk",
+        "active": null,
+        "stage": "idle",
+        "action_control_steps": 0,
+        "recovery_control_steps": 0,
+        "completed_windows": [],
+        "action_success_verified": false,
+        "allowed_contact_steps": 0,
+        "max_tilt_deg": 4.826251380709864
+      },
       "position_m": [
-        0.7843462095195901,
-        -0.05798847855095814,
-        0.11612464581431595
+        0.7633648767327225,
+        -0.09148934712632102,
+        0.11626880160439378
       ],
-      "yaw_rad": 3.818792333416353
+      "yaw_rad": 1.0943262264503166
     }
   ],
   "final": {
@@ -113,73 +197,89 @@
     "control_steps": 4534,
     "physics_steps": 18136,
     "position_m": [
-      0.7843462095195901,
-      -0.05798847855095814,
-      0.11612464581431595
+      0.7633648767327225,
+      -0.09148934712632102,
+      0.11626880160439378
     ],
     "quaternion_wxyz": [
-      -0.33216562926024346,
-      -0.002399449839645119,
-      -0.0008176204297236442,
-      0.9432176678134517
+      0.8540037103590788,
+      0.0003765385525075526,
+      0.0009463310898150435,
+      0.5202659179391952
     ],
     "qpos": [
-      0.7843462095195901,
-      -0.05798847855095814,
-      0.11612464581431595,
-      -0.33216562926024346,
-      -0.002399449839645119,
-      -0.0008176204297236442,
-      0.9432176678134517,
-      -0.005093537691644761,
-      -0.09592400236263615,
-      -0.43094145047162036,
-      0.0416691683433055,
-      0.4697543510231868,
-      0.20633911501094526,
-      0.40867042285250427,
-      -0.041263167746558846,
-      0.029669003490887354,
-      -0.01736574529338052,
-      0.10186284946127686,
-      0.39751849193423205,
-      -0.048172931852336454,
-      -0.4450110375312544
+      0.7633648767327225,
+      -0.09148934712632102,
+      0.11626880160439378,
+      0.8540037103590788,
+      0.0003765385525075526,
+      0.0009463310898150435,
+      0.5202659179391952,
+      -0.005942728411590309,
+      -0.09632959991023302,
+      -0.43318201082487595,
+      0.038358659872423866,
+      0.469744387041784,
+      0.20219288442881314,
+      0.403866680241211,
+      -0.05086958657566622,
+      0.029093796698153825,
+      -0.0198047100947402,
+      0.10052464122174418,
+      0.40646586963899317,
+      -0.04728879782683121,
+      -0.4494658737137273
     ],
     "qvel": [
-      -0.00009748414641744379,
-      -0.00022004326257899038,
-      -0.0000939385419238082,
-      -0.0013125470605143776,
-      0.0016578840045936834,
-      0.0003525069413876775,
-      0.00012808120776119054,
-      -0.000127639579912622,
-      -0.0001990737598649247,
-      -0.00014384605740778848,
-      -5.557386866042724e-7,
-      0.0005020755612919858,
-      0.00040805733357654375,
-      0.00026037130252056976,
-      -0.00000780939949161531,
-      0.00030021830364923086,
-      0.00009897207899875091,
-      -0.00013936587733393723,
-      0.00041246340820366484,
-      0.00019353172489714571
+      0.00011861470533164694,
+      0.00020744757186426038,
+      2.3409859949757446e-05,
+      1.7306216860178063e-05,
+      0.001958017929666771,
+      0.0002465563603285559,
+      0.00014832016018893275,
+      -5.658427564691259e-05,
+      -3.6637351361741023e-06,
+      -0.00011549073348281562,
+      0.00024239777148536766,
+      0.0005454287528613893,
+      0.0003933378791724752,
+      0.0003013976116386467,
+      4.793592730345931e-05,
+      0.0003023333643573977,
+      0.0001876871657041879,
+      -0.00014158324765053748,
+      0.0002818419648876979,
+      0.0003444624498662261
     ],
     "policy": "standing",
     "fall_verdict": "not_implemented"
   },
-  "trace_sha256": "743f5b3ec0b3d0ecb47f8efc003edc79c207788bb0c96ee398e416d6acf852c8",
+  "trace_sha256": "456b0a3b18ad8f53c4fa6b619da560a68e11fc700b2f1448383c15f24e0e74bf",
+  "behavior": {
+    "mode": "walk",
+    "active": null,
+    "stage": "idle",
+    "action_control_steps": 0,
+    "recovery_control_steps": 0,
+    "completed_windows": [],
+    "action_success_verified": false,
+    "allowed_contact_steps": 0,
+    "max_tilt_deg": 4.826251380709864
+  },
   "full_sequence_verified": false,
+  "dependencies": {
+    "numpy": "2.4.4",
+    "mujoco": "4.0.0",
+    "onnxruntime": "1.23.2",
+    "better-actuator-models": "1.0.1"
+  },
   "validation": {
     "platform": "macOS 15.7.3 arm64",
     "python": "3.12.12",
     "network_isolation": "sandbox-exec -p '(version 1)(allow default)(deny network*)'",
-    "network_denial_probe": "TCP socket operation raised PermissionError errno 1",
-    "input": "real PTY characters sent to keyboard.py while native MuJoCo window was running",
-    "screenshot": "captured and inspected; not required for runtime",
-    "headless_replay": "passed: 4534 control steps, 18136 physics steps; full qpos/qvel trace SHA-256 and final qpos identical"
+    "network_denial_probe": "Loopback TCP connection raised PermissionError errno 1",
+    "input": "Original key schedule replayed through a PTY in the native passive viewer with wall-clock sleeps disabled",
+    "headless_replay": "Full qpos/qvel trace matched over 4534 control steps and 18136 physics steps."
   }
 }
