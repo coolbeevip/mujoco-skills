@@ -64,6 +64,8 @@ PY
 
 ## Reuse Priority
 
+For sourcing models and PBR textures, building static geometry in Blender or rendering through Filament, follow [Modeling and rendering](visuals.md). Respect user-specified sources. Prefer existing verified assets to downloading duplicates.
+
 For real robots, use this default priority order:
 
 1. MuJoCo official `Model Gallery`
@@ -311,7 +313,7 @@ When the task is "open the scene and take a look":
 python scripts/mujoco_render_views.py /absolute/path/to/scene.xml --key ready --out-dir /tmp/mujoco-views
 ```
 
-To keep later control commands attached to the same viewer process, do not open the scene directly with `Applications/MuJoCo.app`. Prefer starting `mujoco.viewer` through the skill's bundled script:
+Launch [the managed Studio service](robot-control.md) to keep the local control socket available. Use the validated visual variant when provided. The script prefers Studio 4 with native Filament and supports `--backend classic` for compatibility.
 
 ```bash
 python scripts/mujoco_viewer.py /absolute/path/to/scene.xml

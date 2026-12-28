@@ -1,64 +1,124 @@
 # MuJoCo Skill
 
-A MuJoCo skill for AI Agent that helps AI agents handle MJCF scene construction, model checks, viewer startup, actuator inspection, and minimal control experiments more reliably.
+Use `$mujoco` in Codex to build robot scenes, check collisions, and control actuators in MuJoCo Studio. Model environments in Blender and render them with Google Filament.
 
-The examples and scene checks in this README were validated with Codex GPT-5.5.
+[Examples](#examples) · [Quick start](#quick-start) · [Software requirements](#software-requirements) · [Guides](#guides)
 
-## Quick Guide
+> Use $mujoco to model a modern robotics lab in Blender with a Franka Panda from MuJoCo Menagerie and realistic materials from Poly Haven and ambientCG, render it with Filament, and verify collisions in MuJoCo.
 
-### 1. Install the Skill
+[![Franka Panda at the Motion Lab workbench in MuJoCo Studio](images/filament.png)](examples/panda_modern_lab/)
 
-Run this in your terminal:
+## Examples
+
+| Example | What you can do |
+| --- | --- |
+| [Panda modern lab](examples/panda_modern_lab/) | Inspect the [Blender project](examples/panda_modern_lab/panda_lab.blend), operate the arm in [Studio](examples/panda_modern_lab/scene.studio.xml), or run contact tests on the [physics model](examples/panda_modern_lab/scene.xml). |
+| [MicroDuck](examples/microduck/) | Run nine pretrained policies on CPU, walk the robot with keyboard controls, or check a motion sequence without a window. Use its [separate environment](examples/microduck/requirements.txt). |
+
+The examples and scene checks in this README were validated with Codex GPT-6.3.
+
+## Quick start
+
+### Install the skill
+
+With [Node.js and npm](https://nodejs.org/en/download) installed, run the [skills CLI](https://github.com/vercel-labs/skills) and select Codex.
 
 ```bash
 npx skills@latest add coolbeevip/mujoco-skills
 ```
 
-After installation, restart Codex so the new skill metadata is reloaded.
+Restart Codex, then try the prompt above to create a new scene. To explore the lab in the screenshot, use the ready-made example below.
 
-### 2. Create a Simulation Scene
+### Run the Panda lab
 
-Enter this in Codex:
+The [Panda lab](examples/panda_modern_lab/) includes the robot, environment, and textures. You only need Python 3.12 and the packages below to open it in Studio.
 
-> Use $mujoco to create a MuJoCo simulation scene with a franka_panda robot, a table, and a graspable object. Save it to ~/Documents/mujoco/franka_pick/scene.xml, then open the viewer to check whether the scene loads correctly.
+If you already have a checkout, start at the repository root and skip the first two commands.
 
-![Create simulation scene](images/build-scene.png)
+```bash
+git clone https://github.com/coolbeevip/mujoco-skills.git
+cd mujoco-skills
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install mujoco==4.0.0 mujoco-studio==4.0.0 numpy==2.4.4
+python skills/mujoco/scripts/mujoco_viewer.py examples/panda_modern_lab/scene.studio.xml \
+  --backend studio --key ready --camera hero --paused
+```
 
-### 3. Operate the Robot
+Studio opens paused at the `ready` pose. Click **Run** to start the simulation. On macOS, you can also use [open_studio.command](examples/panda_modern_lab/open_studio.command) when the Studio interpreter is on your PATH or selected with `MUJOCO_STUDIO_PYTHON`.
 
-Enter this in Codex:
+### Control the robot
 
-> Use $mujoco to open ~/Documents/mujoco/franka_pick/scene.xml, inspect the franka_panda actuators and grasping site, then operate the robot to pick up the object on the table.
+> Use $mujoco to pause the Panda lab, set the first joint target to 0.1 radians, advance 60 steps, and report the simulation time.
 
-![Pick cube](images/pick-cube.png)
+To try the same motion manually, run these commands in a second terminal at the repository root. The CLI uses the scene path to find the running window.
 
-## More Scenarios
+```bash
+scene=examples/panda_modern_lab/scene.studio.xml
+cli=skills/mujoco/scripts/mujoco_cli.py
+python3 "$cli" --scene "$scene" pause
+python3 "$cli" --scene "$scene" set actuator1 0.1
+python3 "$cli" --scene "$scene" step 60
+python3 "$cli" --scene "$scene" info
+python3 "$cli" --scene "$scene" resume
+```
 
-> Use $mujoco to create a Universal Robots UR5e sorting scene with a UR5e, a conveyor belt, two cubes in different colors, and two bins. Save it to ~/Documents/mujoco/ur5e_sort/scene.xml, then open the viewer to check it.
+At the lab’s 2 ms timestep, 60 steps advance the simulation by 0.12 seconds. Check `info` for the backend, renderer, and simulation time.
 
-![UR5e sorting scene](images/scene-ur5e.png)
+### Verify Panda collisions
 
-> Use $mujoco to create a Unitree Go1 quadruped obstacle-crossing scene with a Go1, a ground plane, low steps, and several obstacles. Save it to ~/Documents/mujoco/go1_obstacle/scene.xml, then open the viewer to check it.
+The [recorded MuJoCo 4.0.0 run](examples/panda_modern_lab/validation.json) starts with zero contacts. The cube lands on the workbench after 57 steps in the drop test. In the push test, the gripper moves it **105.97 mm** along the X axis.
 
-![Go1 obstacle scene](images/scene-go1.png)
+To repeat the checks without opening a window, activate the Panda environment in the repository root and run the following commands.
 
-> Use $mujoco to create a Hello Robot Stretch mobile manipulation scene with a Stretch, a tabletop, a cup, and a target tray. Save it to ~/Documents/mujoco/stretch_tabletop/scene.xml, then open the viewer to check it.
+```bash
+python -m pip install scipy==1.18.1
+python examples/panda_modern_lab/tools/validate.py
+python examples/panda_modern_lab/tools/validate_studio.py
+```
 
-![Stretch tabletop scene](images/scene-stretch.png)
+The second check compares the detailed Studio scene with the recorded physics results. See the [lab notes](examples/panda_modern_lab/README.md) for contact measurements and test limits.
 
-> Use $mujoco to create a humanoid robot balance-and-walk scene with a humanoid robot, a ground plane, low stepping blocks, and a marked walking target. Save it to ~/Documents/mujoco/humanoid_walk/scene.xml, then open the viewer to check it.
+## Software requirements
 
-![Unitree H1 humanoid walk scene](images/scene-unitree-h1.png)
+The table lists versions used on Apple Silicon Macs. Choose the tools for your workflow.
 
-> Use $mujoco to create a MuJoCo simulation of a modern manufacturing facility with production lines, industrial equipment, storage racks, narrow corridors, inspection checkpoints, and a charging pad. A Crazyflie quadrotor autonomously navigates through the factory, avoids obstacles, inspects equipment status indicators, detects anomalies, and returns to its home station.
+| Workflow | Software and official links |
+| --- | --- |
+| Simulation | [Python](https://www.python.org/downloads/) 3.12.12, [MuJoCo](https://pypi.org/project/mujoco/4.0.0/) 4.0.0, [NumPy](https://numpy.org/install/) 2.4.4 |
+| Live Filament rendering | [MuJoCo Studio](https://pypi.org/project/mujoco-studio/4.0.0/) 4.0.0 in the same environment as MuJoCo |
+| Panda contact tests | [SciPy](https://scipy.org/install/) 1.18.1 |
+| Classic viewer | Python 3.11.8, [MuJoCo](https://pypi.org/project/mujoco/3.7.0/) 3.7.0, NumPy 2.3.2 |
+| Asset downloads | [curl](https://curl.se/download.html) 8.7.1 for [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie), [Poly Haven](https://polyhaven.com/textures), and [ambientCG](https://ambientcg.com/) |
+| Modeling and GLB export | [Blender](https://www.blender.org/download/) 5.2.1 |
+| Static Filament previews | Blender, [Node.js](https://nodejs.org/en/download) 18+ with [npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm/), and [Chrome](https://www.google.com/chrome/) with WebGL 2 |
 
-![Quadrotor autonomously scene](images/scene-quadrotor-autonomously.png)
+<details>
+<summary>Choose a Studio interpreter or use the classic viewer</summary>
 
-> Use $mujoco to open ~/Documents/mujoco/factory_crazyflie_inspection/scene.xml, inspect the Crazyflie quadrotor body, actuators, cameras, and inspection waypoints, then operate the drone to take off from the home pad, fly through the factory inspection route, check both conveyor lines, inspect the central equipment area and storage racks, detect abnormal objects or blocked passages, and finally return to the home pad and land safely.
+The launcher looks for matching `mujoco` and `mujoco-studio` Python packages in the active environment, on PATH, and in pyenv. Set `MUJOCO_STUDIO_PYTHON` to the absolute path of a Python executable to override discovery.
 
-[![Watch the MuJoCo factory inspection video](images/youtube.png)](https://www.youtube.com/watch?v=7jF0NOPavmA)
+Use `--backend studio` to require the [native Studio viewer](https://mujoco.readthedocs.io/en/4.0.0/studio/native_viewers.html). Without a backend flag, the launcher prefers Studio and warns before falling back to the classic viewer. To select classic explicitly, use `--backend classic` with `scene.xml` and omit `--camera` and `--paused`.
 
+</details>
+
+<details>
+<summary>Set up static Filament previews</summary>
+
+From the repository root, install [Filament](https://github.com/google/filament) 1.53.4 and [Playwright Core](https://playwright.dev/) 1.58.2 using the [lockfile](skills/mujoco/scripts/filament/package-lock.json).
+
+```bash
+npm ci --prefix skills/mujoco/scripts/filament --ignore-scripts
+```
+
+Set `BLENDER_BIN` or `CHROME_BIN` for custom executable paths. The live Studio viewer runs independently of this browser renderer.
+
+</details>
+
+## Guides
+
+[Build MJCF scenes](skills/mujoco/references/scene-builder.md) · [Model and render](skills/mujoco/references/visuals.md) · [Control robots](skills/mujoco/references/robot-control.md) · [Prepare for training](skills/mujoco/references/training-readiness.md)
 
 ## License
 
-MIT License.
+The skill uses the [MIT License](LICENSE). See the [Panda lab](examples/panda_modern_lab/README.md) and [MicroDuck](examples/microduck/README.md) for third-party asset licenses.

@@ -1,0 +1,161 @@
+<mujoco model="Motion Lab 07">
+  <include file="robot.xml" />
+  <asset>
+    <mesh name="env_mesh_0" file="environment/env_mesh_0.obj" />
+    <mesh name="env_mesh_1" file="environment/env_mesh_1.obj" />
+    <mesh name="env_mesh_2" file="environment/env_mesh_2.obj" />
+    <mesh name="env_mesh_3" file="environment/env_mesh_3.obj" />
+    <mesh name="env_mesh_4" file="environment/env_mesh_4.obj" />
+    <mesh name="env_mesh_5" file="environment/env_mesh_5.obj" />
+    <mesh name="env_mesh_6" file="environment/env_mesh_6.obj" />
+    <mesh name="env_mesh_7" file="environment/env_mesh_7.obj" />
+    <mesh name="env_mesh_8" file="environment/env_mesh_8.obj" />
+    <mesh name="env_mesh_9" file="environment/env_mesh_9.obj" />
+    <mesh name="env_mesh_10" file="environment/env_mesh_10.obj" />
+    <mesh name="env_mesh_11" file="environment/env_mesh_11.obj" />
+    <mesh name="env_mesh_12" file="environment/env_mesh_12.obj" />
+    <mesh name="env_mesh_13" file="environment/env_mesh_13.obj" />
+    <mesh name="env_mesh_14" file="environment/env_mesh_14.obj" />
+    <mesh name="env_mesh_15" file="environment/env_mesh_15.obj" />
+    <mesh name="env_mesh_16" file="environment/env_mesh_16.obj" />
+    <mesh name="env_mesh_17" file="environment/env_mesh_17.obj" />
+    <mesh name="env_mesh_18" file="environment/env_mesh_18.obj" />
+    <mesh name="env_mesh_19" file="environment/env_mesh_19.obj" />
+    <mesh name="env_mesh_20" file="environment/env_mesh_20.obj" />
+    <mesh name="env_mesh_21" file="environment/env_mesh_21.obj" />
+    <mesh name="env_mesh_22" file="environment/env_mesh_22.obj" />
+    <mesh name="env_mesh_23" file="environment/env_mesh_23.obj" />
+    <mesh name="env_mesh_24" file="environment/env_mesh_24.obj" />
+    <mesh name="env_mesh_25" file="environment/env_mesh_25.obj" />
+    <mesh name="env_mesh_26" file="environment/env_mesh_26.obj" />
+    <mesh name="env_mesh_27" file="environment/env_mesh_27.obj" />
+    <mesh name="env_mesh_28" file="environment/env_mesh_28.obj" />
+    <mesh name="env_mesh_29" file="environment/env_mesh_29.obj" />
+    <mesh name="env_mesh_30" file="environment/env_mesh_30.obj" />
+    <mesh name="env_mesh_31" file="environment/env_mesh_31.obj" />
+    <mesh name="env_mesh_32" file="environment/env_mesh_32.obj" />
+    <mesh name="env_mesh_34" file="environment/env_mesh_34.obj" />
+    <mesh name="env_mesh_35" file="environment/env_mesh_35.obj" />
+    <mesh name="env_mesh_36" file="environment/env_mesh_36.obj" />
+    <mesh name="env_mesh_37" file="environment/env_mesh_37.obj" />
+    <mesh name="env_mesh_38" file="environment/env_mesh_38.obj" />
+    <mesh name="env_mesh_39" file="environment/env_mesh_39.obj" />
+    <mesh name="env_mesh_40" file="environment/env_mesh_40.obj" />
+    <mesh name="env_mesh_41" file="environment/env_mesh_41.obj" />
+    <mesh name="env_mesh_42" file="environment/env_mesh_42.obj" />
+    <mesh name="env_mesh_43" file="environment/env_mesh_43.obj" />
+    <mesh name="env_mesh_44" file="environment/env_mesh_44.obj" />
+  </asset>
+  <worldbody>
+    <geom name="floor" type="mesh" mesh="env_mesh_0" pos="0 0 -0.0599999987" quat="1 0 0 0" rgba="0.325036973 0.339223325 0.344025671 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="floor_collision" type="box" pos="0 0 -0.0599999987" quat="1 0 0 0" size="3.79999995 3.5 0.0599999987" group="3" />
+    <geom name="rear_wall" type="mesh" mesh="env_mesh_1" pos="0 2.83999991 1.60000002" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="rear_wall_collision" type="box" pos="0 2.83999991 1.60000002" quat="1 0 0 0" size="3.79999995 0.0599999987 1.60000002" group="3" />
+    <geom name="sidewall" type="mesh" mesh="env_mesh_2" pos="-3.74000001 -0.349999994 1.60000002" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="sidewall_collision" type="box" pos="-3.74000001 -0.349999994 1.60000002" quat="1 0 0 0" size="0.0599999987 3.1500001 1.60000002" group="3" />
+    <geom name="sidewall.001" type="mesh" mesh="env_mesh_3" pos="3.74000001 -0.349999994 1.60000002" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="sidewall.001_collision" type="box" pos="3.74000001 -0.349999994 1.60000002" quat="1 0 0 0" size="0.0599999987 3.1500001 1.60000002" group="3" />
+    <geom name="column" type="mesh" mesh="env_mesh_4" pos="-2.93000007 2.61999989 1.60000002" quat="1 0 0 0" rgba="0.899384499 0.915750146 0.891262054 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="column_collision" type="box" pos="-2.93000007 2.61999989 1.60000002" quat="1 0 0 0" size="0.119999997 0.159999996 1.60000002" group="3" />
+    <geom name="column.001" type="mesh" mesh="env_mesh_5" pos="2.93000007 2.61999989 1.60000002" quat="1 0 0 0" rgba="0.899384499 0.915750146 0.891262054 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="column.001_collision" type="box" pos="2.93000007 2.61999989 1.60000002" quat="1 0 0 0" size="0.119999997 0.159999996 1.60000002" group="3" />
+    <geom name="cabinet" type="mesh" mesh="env_mesh_6" pos="0 2.39400005 0.430999994" quat="1 0 0 0" rgba="0.0277552791 0.061907474 0.0915183499 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="cabinet_collision" type="box" pos="0 2.39400005 0.430999994" quat="1 0 0 0" size="2.75 0.335000008 0.430999994" group="3" />
+    <geom name="counter" type="mesh" mesh="env_mesh_7" pos="0 2.36500001 0.898999989" quat="1 0 0 0" rgba="0.246800423 0.089193508 0.04145189 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="counter_collision" type="box" pos="0 2.36500001 0.898999989" quat="1 0 0 0" size="2.7750001 0.382499993 0.0370000005" group="3" />
+    <geom name="display" type="mesh" mesh="env_mesh_8" pos="-1.98000002 2.29999995 1.38399994" quat="1 0 0 0" rgba="0.0103978021 0.0209511314 0.0328759179 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="display_collision" type="box" pos="-1.98000002 2.29999995 1.38399994" quat="1 0 0 0" size="0.454400003 0.0295000002 0.264319986" group="3" />
+    <geom name="display.001" type="mesh" mesh="env_mesh_9" pos="0.910000026 2.29999995 1.38399994" quat="1 0 0 0" rgba="0.0103978021 0.0209511314 0.0328759179 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="display.001_collision" type="box" pos="0.910000026 2.29999995 1.38399994" quat="1 0 0 0" size="0.454400003 0.0295000002 0.264319986" group="3" />
+    <geom name="analyser" type="mesh" mesh="env_mesh_10" pos="-1.16999996 2.31100011 1.03900003" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="analyser_collision" type="box" pos="-1.16999996 2.31100011 1.03900003" quat="1 0 0 0" size="0.264999986 0.200000003 0.100500003" group="3" />
+    <geom name="analyser.001" type="mesh" mesh="env_mesh_11" pos="-1.16999996 2.31100011 1.245" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="analyser.001_collision" type="box" pos="-1.16999996 2.31100011 1.245" quat="1 0 0 0" size="0.264999986 0.200000003 0.100500003" group="3" />
+    <geom name="analyser.002" type="mesh" mesh="env_mesh_12" pos="2.05999994 2.31100011 1.03900003" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="analyser.002_collision" type="box" pos="2.05999994 2.31100011 1.03900003" quat="1 0 0 0" size="0.264999986 0.200000003 0.100500003" group="3" />
+    <geom name="analyser.003" type="mesh" mesh="env_mesh_13" pos="2.05999994 2.31100011 1.245" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="analyser.003_collision" type="box" pos="2.05999994 2.31100011 1.245" quat="1 0 0 0" size="0.264999986 0.200000003 0.100500003" group="3" />
+    <geom name="case" type="mesh" mesh="env_mesh_14" pos="-0.159999996 2.3900001 1.03999996" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="case_collision" type="box" pos="-0.159999996 2.3900001 1.03999996" quat="1 0 0 0" size="0.0829999968 0.159999996 0.100000001" group="3" />
+    <geom name="case.001" type="mesh" mesh="env_mesh_15" pos="0.0179999992 2.3900001 1.03999996" quat="1 0 0 0" rgba="0 0.254915863 0.306634754 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="case.001_collision" type="box" pos="0.0179999992 2.3900001 1.03999996" quat="1 0 0 0" size="0.0829999968 0.159999996 0.100000001" group="3" />
+    <geom name="case.002" type="mesh" mesh="env_mesh_16" pos="0.195999995 2.3900001 1.03999996" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="case.002_collision" type="box" pos="0.195999995 2.3900001 1.03999996" quat="1 0 0 0" size="0.0829999968 0.159999996 0.100000001" group="3" />
+    <geom name="server" type="mesh" mesh="env_mesh_17" pos="-3.25999999 2.21600008 1.10599995" quat="1 0 0 0" rgba="0.0103978021 0.0209511314 0.0328759179 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="server_collision" type="box" pos="-3.25999999 2.21600008 1.10599995" quat="1 0 0 0" size="0.294 0.38499999 1.10599995" group="3" />
+    <geom name="server.001" type="mesh" mesh="env_mesh_18" pos="3.25999999 2.21600008 1.10599995" quat="1 0 0 0" rgba="0.0103978021 0.0209511314 0.0328759179 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="server.001_collision" type="box" pos="3.25999999 2.21600008 1.10599995" quat="1 0 0 0" size="0.294 0.38499999 1.10599995" group="3" />
+    <geom name="bench_upright" type="mesh" mesh="env_mesh_19" pos="-0.716000021 -0.368000001 0.377999991" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="bench_upright_collision" type="box" pos="-0.716000021 -0.368000001 0.377999991" quat="1 0 0 0" size="0.0544999987 0.0540000014 0.377999991" group="3" />
+    <geom name="bench_upright.001" type="mesh" mesh="env_mesh_20" pos="-0.716000021 0.368000001 0.377999991" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="bench_upright.001_collision" type="box" pos="-0.716000021 0.368000001 0.377999991" quat="1 0 0 0" size="0.0544999987 0.0540000014 0.377999991" group="3" />
+    <geom name="brace" type="mesh" mesh="env_mesh_21" pos="-0.716000021 0 0.150000006" quat="1 0 0 0" rgba="0.0103978021 0.0209511314 0.0328759179 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="brace_collision" type="box" pos="-0.716000021 0 0.150000006" quat="1 0 0 0" size="0.0414999984 0.32100001 0.0355000012" group="3" />
+    <geom name="bench_upright.002" type="mesh" mesh="env_mesh_22" pos="0.716000021 -0.368000001 0.377999991" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="bench_upright.002_collision" type="box" pos="0.716000021 -0.368000001 0.377999991" quat="1 0 0 0" size="0.0544999987 0.0540000014 0.377999991" group="3" />
+    <geom name="bench_upright.003" type="mesh" mesh="env_mesh_23" pos="0.716000021 0.368000001 0.377999991" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="bench_upright.003_collision" type="box" pos="0.716000021 0.368000001 0.377999991" quat="1 0 0 0" size="0.0544999987 0.0540000014 0.377999991" group="3" />
+    <geom name="brace.001" type="mesh" mesh="env_mesh_24" pos="0.716000021 0 0.150000006" quat="1 0 0 0" rgba="0.0103978021 0.0209511314 0.0328759179 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="brace.001_collision" type="box" pos="0.716000021 0 0.150000006" quat="1 0 0 0" size="0.0414999984 0.32100001 0.0355000012" group="3" />
+    <geom name="plinth" type="mesh" mesh="env_mesh_25" pos="0 0 0.713999987" quat="1 0 0 0" rgba="0.0103978021 0.0209511314 0.0328759179 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="plinth_collision" type="box" pos="0 0 0.713999987" quat="1 0 0 0" size="0.791999996 0.453999996 0.0659999996" group="3" />
+    <geom name="top" type="mesh" mesh="env_mesh_26" pos="0 0 0.810000002" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="top_collision" type="box" pos="0 0 0.810000002" quat="1 0 0 0" size="0.839999974 0.497000009 0.0299999993" group="3" />
+    <geom name="bed" type="mesh" mesh="env_mesh_27" pos="0 0 0.850000024" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="bed_collision" type="box" pos="0 0 0.850000024" quat="1 0 0 0" size="0.745000005 0.405999988 0.00999999978" group="3" />
+    <geom name="tray" type="mesh" mesh="env_mesh_28" pos="0.561999977 0.232999995 0.866999984" quat="1 0 0 0" rgba="0 0.254915863 0.306634754 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="tray_collision" type="box" pos="0.561999977 0.232999995 0.866999984" quat="1 0 0 0" size="0.136999995 0.133000001 0.00700000022" group="3" />
+    <geom name="tray_side" type="mesh" mesh="env_mesh_29" pos="0.432000011 0.232999995 0.89200002" quat="1 0 0 0" rgba="0 0.254915863 0.306634754 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="tray_side_collision" type="box" pos="0.432000011 0.232999995 0.89200002" quat="1 0 0 0" size="0.00700000022 0.133000001 0.0179999992" group="3" />
+    <geom name="tray_lip" type="mesh" mesh="env_mesh_30" pos="0.561999977 0.107000001 0.89200002" quat="1 0 0 0" rgba="0 0.254915863 0.306634754 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="tray_lip_collision" type="box" pos="0.561999977 0.107000001 0.89200002" quat="1 0 0 0" size="0.123000003 0.00700000022 0.0179999992" group="3" />
+    <geom name="tray_side.001" type="mesh" mesh="env_mesh_31" pos="0.691999972 0.232999995 0.89200002" quat="1 0 0 0" rgba="0 0.254915863 0.306634754 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="tray_side.001_collision" type="box" pos="0.691999972 0.232999995 0.89200002" quat="1 0 0 0" size="0.00700000022 0.133000001 0.0179999992" group="3" />
+    <geom name="tray_lip.001" type="mesh" mesh="env_mesh_32" pos="0.561999977 0.358999997 0.89200002" quat="1 0 0 0" rgba="0 0.254915863 0.306634754 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="tray_lip.001_collision" type="box" pos="0.561999977 0.358999997 0.89200002" quat="1 0 0 0" size="0.123000003 0.00700000022 0.0179999992" group="3" />
+    <geom name="inlay_collision" type="box" pos="0.561999977 0.232999995 0.896000028" quat="1 0 0 0" size="0.0949999988 0.0710000023 0.0219999999" group="3" />
+    <geom name="vision_base" type="mesh" mesh="env_mesh_34" pos="2.63000011 0.289999992 0.425000012" quat="1 0 0 0" rgba="0.0277552791 0.061907474 0.0915183499 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="vision_base_collision" type="box" pos="2.63000011 0.289999992 0.425000012" quat="1 0 0 0" size="0.540000021 0.400000006 0.425000012" group="3" />
+    <geom name="vision_top" type="mesh" mesh="env_mesh_35" pos="2.63000011 0.289999992 0.879999995" quat="1 0 0 0" rgba="0.899384499 0.915750146 0.891262054 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="vision_top_collision" type="box" pos="2.63000011 0.289999992 0.879999995" quat="1 0 0 0" size="0.574999988 0.439999998 0.0299999993" group="3" />
+    <geom name="gantry" type="mesh" mesh="env_mesh_36" pos="2.16300011 0.405000001 1.25999999" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="gantry_collision" type="box" pos="2.16300011 0.405000001 1.25999999" quat="1 0 0 0" size="0.0419999994 0.0670000017 0.349999994" group="3" />
+    <geom name="gantry.001" type="mesh" mesh="env_mesh_37" pos="3.09699988 0.405000001 1.25999999" quat="1 0 0 0" rgba="0.388910264 0.464741141 0.523443162 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="gantry.001_collision" type="box" pos="3.09699988 0.405000001 1.25999999" quat="1 0 0 0" size="0.0419999994 0.0670000017 0.349999994" group="3" />
+    <geom name="bridge" type="mesh" mesh="env_mesh_38" pos="2.63000011 0.405000001 1.65999997" quat="1 0 0 0" rgba="0.0103978021 0.0209511314 0.0328759179 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="bridge_collision" type="box" pos="2.63000011 0.405000001 1.65999997" quat="1 0 0 0" size="0.524999976 0.0900000036 0.0520000011" group="3" />
+    <geom name="inspection_optics" type="mesh" mesh="env_mesh_39" pos="2.54999995 0.280999988 1.5" quat="1 0 0 0" rgba="0 0.254915863 0.306634754 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="inspection_optics_collision" type="box" pos="2.54999995 0.280999988 1.5" quat="1 0 0 0" size="0.0930000022 0.0864999965 0.157499999" group="3" />
+    <geom name="test_desk" type="mesh" mesh="env_mesh_40" pos="-2.74000001 0.0799999982 0.437999994" quat="1 0 0 0" rgba="0.701169491 0.759299576 0.759299576 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="test_desk_collision" type="box" pos="-2.74000001 0.0799999982 0.437999994" quat="1 0 0 0" size="0.400000006 0.879999995 0.437999994" group="3" />
+    <geom name="test_cap" type="mesh" mesh="env_mesh_41" pos="-2.74000001 0.0799999982 0.910000026" quat="1 0 0 0" rgba="0.246800423 0.089193508 0.04145189 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="test_cap_collision" type="box" pos="-2.74000001 0.0799999982 0.910000026" quat="1 0 0 0" size="0.444999993 0.910000026 0.0340000018" group="3" />
+    <geom name="power_supply" type="mesh" mesh="env_mesh_42" pos="-2.75999999 -0.460000008 1.13699996" quat="1 0 0 0" rgba="0.0277552791 0.061907474 0.0915183499 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="power_supply_collision" type="box" pos="-2.75999999 -0.460000008 1.13699996" quat="1 0 0 0" size="0.284999996 0.234999999 0.180000007" group="3" />
+    <geom name="power_supply.001" type="mesh" mesh="env_mesh_43" pos="-2.75999999 0.0469999984 1.13699996" quat="1 0 0 0" rgba="0.0277552791 0.061907474 0.0915183499 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="power_supply.001_collision" type="box" pos="-2.75999999 0.0469999984 1.13699996" quat="1 0 0 0" size="0.284999996 0.234999999 0.180000007" group="3" />
+    <geom name="power_supply.002" type="mesh" mesh="env_mesh_44" pos="-2.75999999 0.55400002 1.13699996" quat="1 0 0 0" rgba="0.0277552791 0.061907474 0.0915183499 1" group="2" contype="0" conaffinity="0" density="0" />
+    <geom name="power_supply.002_collision" type="box" pos="-2.75999999 0.55400002 1.13699996" quat="1 0 0 0" size="0.284999996 0.234999999 0.180000007" group="3" />
+    <light pos="-1.1 -.7 2.9" dir="0.6050000000000001 .35 -1" diffuse=".47 .47 .47" castshadow="true" />
+    <light pos="1.1 -.7 2.9" dir="-0.6050000000000001 .35 -1" diffuse=".47 .47 .47" castshadow="false" />
+    <body name="sample" pos=".157 0 .8852">
+      <freejoint name="sample_free" />
+      <geom name="sample" type="box" size=".025 .025 .025" mass=".075" priority="1" solref=".006 1" solimp=".97 .99 .001" friction=".82 .004 .0001" rgba="1 .138 .008 1" />
+    </body>
+    <camera name="hero" pos="0.78 -2.83 1.53" xyaxes="0.9640528197305297 0.2657106711624782 -0.0 -0.028349660352501842 0.10285838307382077 0.9942919338852834" fovy="30" />
+    <camera name="overview" pos="0.14 -3.87 2.12" xyaxes="0.9994777121304815 0.032315676604680696 -0.0 -0.007816817599660896 0.24176300147522628 0.9703038433811872" fovy="48" />
+    <camera name="bench" pos="0.91 -2.28 1.67" xyaxes="0.9287573560944896 0.37068824300262526 -0.0 -0.07469089159585438 0.18713761850389884 0.9794900624576574" fovy="28" />
+    <camera name="room" pos="1.26 -3.28 2.28" xyaxes="0.9474056668080895 0.32003515822471656 -0.0 -0.0954349052030542 0.28251761619634297 0.9545029991611444" fovy="49" />
+    <camera name="detail" pos="0.58 -1.02 1.39" xyaxes="0.8489321372524763 0.52850186976012 -0.0 -0.09769622992622629 0.156929377204332 0.9827657997857183" fovy="40" />
+    <camera name="plan" pos="0 -0.001 3.0" xyaxes="1.0 0.0 -0.0 0.0 0.9999998908201768 0.00046728966860755926" fovy="34" />
+  </worldbody>
+  <statistic center="0 0 1.13" extent="1.65" />
+  <visual>
+    <global azimuth="110" elevation="-18" />
+    <headlight ambient=".35 .35 .35" diffuse=".43 .43 .43" specular=".14 .14 .14" />
+  </visual>
+  <keyframe>
+    <key name="home" qpos="0 0 0 -1.57079 0 1.57079 -0.7853 0.04 0.04 .157 0 .8852 1 0 0 0" ctrl="0 0 0 -1.57079 0 1.57079 -0.7853 255" />
+    <key name="ready" qpos="0 -.22 0 -2.28 0 2.06 .78539816 .04 .04 .157 0 .8852 1 0 0 0" ctrl="0 -.22 0 -2.28 0 2.06 .78539816 255" />
+  </keyframe>
+</mujoco>

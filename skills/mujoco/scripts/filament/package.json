@@ -1,0 +1,7 @@
+{
+  "name": "mujoco-filament", "private": true,
+  "dependencies": {
+    "filament": "1.53.4",
+    "playwright-core": "1.58.2"
+  }
+}

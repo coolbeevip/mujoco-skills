@@ -114,6 +114,8 @@ def parse_args() -> argparse.Namespace:
     subparsers.add_parser("actuators", help="List available actuators.")
     subparsers.add_parser("ctrl", help="Show current control values.")
     subparsers.add_parser("reset", help="Reset the simulation state.")
+    subparsers.add_parser("pause", help="Pause Studio simulation stepping.")
+    subparsers.add_parser("resume", help="Resume Studio simulation stepping.")
 
     step_parser = subparsers.add_parser("step", help="Advance the simulation by N steps.")
     step_parser.add_argument("count", type=int, nargs="?", default=1)
@@ -143,7 +145,7 @@ def resolve_socket_target(args: argparse.Namespace) -> Path:
 
 
 def build_request(args: argparse.Namespace) -> dict[str, Any]:
-    if args.command in {"ping", "info", "actuators", "ctrl", "reset"}:
+    if args.command in {"ping", "info", "actuators", "ctrl", "reset", "pause", "resume"}:
         return {"command": args.command}
     if args.command == "step":
         return {"command": "step", "count": args.count}
@@ -181,6 +183,7 @@ def send_request(socket_path: Path, payload: dict[str, Any]) -> dict[str, Any]:
         )
 
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.settimeout(5 if payload["command"] in {"ping", "info"} else 120)
         client.connect(str(socket_path))
         client.sendall((json.dumps(payload) + "\n").encode("utf-8"))
 

@@ -42,7 +42,7 @@ Before running viewer or control commands, confirm:
 - Python 3 is available
 - the `mujoco` Python package can be imported
 
-Use the project's selected Python environment and check the actual import/version:
+Check the project Python for headless work. For interactive work also verify the interpreter and version returned by the running service's `info` command.
 
 ```bash
 python -c "import sys, mujoco; print(sys.executable); print(mujoco.__version__)"
@@ -83,14 +83,33 @@ Default rules:
 
 Interactive robot operations should connect to the visual viewer by default. Learning and reproducibility tasks use the headless path described above.
 
-- The viewer started by `mujoco_viewer.py` should be held by the Python script through `mujoco.viewer`, not by dropping the scene directly into `MuJoCo.app`.
+- Start the Python-managed Studio service. A standalone app window has no skill socket.
 - `mujoco_cli.py` should send commands through `CLI -> socket -> running viewer process -> data.ctrl`.
 - Use a separate synchronous runtime for training, recorded rollouts, and repeatable validation; render optionally from that runtime.
 - Do not open a new window repeatedly for repeated control requests.
 
 - Before starting a viewer, check the same-scene socket with a bounded liveness query and confirm the loaded scene/keyframe. Socket-file existence alone does not prove a live service.
-- Reuse a live compatible viewer instead of opening a new window. The current CLI has no built-in timeout, so bound diagnostics through the calling process.
+- Reuse a live compatible viewer instead of opening a new window. The CLI uses a five-second socket timeout for `ping` and `info`.
 - State in the result that the current viewer was reused.
+
+## Studio 4 and classic Viewer
+
+`--backend auto` prefers a Python environment with matching MuJoCo and MuJoCo Studio 4 packages. The launcher checks the current interpreter, the interpreter next to `mujoco-studio` on PATH and pyenv installations. Override discovery with `MUJOCO_STUDIO_PYTHON=/absolute/path/to/python3`. Only the service switches interpreters. The macOS app bundle alone does not supply the Python interface.
+
+- Use `--backend studio` for required live Filament. On macOS start with normal Python. The service owns a native Studio window and uses Studio events for pause, single steps and reset.
+- With no Studio runtime, auto warns and selects classic. An explicit Studio request or interpreter override fails clearly if unavailable. Use `--backend classic` to force the passive viewer in the invoking environment. It relaunches under mjpython on macOS.
+- `--paused` and `--camera NAME` require Studio. `--key ready` works in both backends for models with that key. CLI reset restores the startup key.
+- `info` reports the interpreter, version, backend, renderer and control vector. Studio adds `paused`, `frames` and the last submitted simulation timestamp `rendered_time`. Allow frames to catch up after a command. A running simulation can lead the last displayed frame.
+- The socket is bound to one XML path. Start another managed session for a different model. For Mac 4.0.0, the skill uses an internal desktop render adapter to connect the Filament surface and keep the UI and model resources separate. No package files are modified.
+
+```bash
+python3 scripts/mujoco_viewer.py /path/to/scene.xml --backend studio --key ready --paused
+# In another terminal
+python3 scripts/mujoco_cli.py --scene /path/to/scene.xml pause
+python3 scripts/mujoco_cli.py --scene /path/to/scene.xml step 60
+python3 scripts/mujoco_cli.py --scene /path/to/scene.xml info
+python3 scripts/mujoco_cli.py --scene /path/to/scene.xml resume
+```
 
 ## Common Commands
 
@@ -121,7 +140,7 @@ If the goal is only a simple action, do not write a large new Python script each
 
 If multiple joints or multiple robot arms need to move "at the same time", merge same-timestep control values into one `set-batch`. Do not send several consecutive `set` commands.
 
-Prevalidate every selector and finite value before using `set-batch`: the current service can partially apply a batch before encountering an invalid selector. Its main loop also advances physics between requests, so `set` followed by `step` does not define an exact training transition. Use the training runtime for synchronized actions and fixed-step rollouts.
+The service checks all selectors and finite values before applying a batch. Pause Studio before setting controls for a fixed step count. In a running window physics can advance between commands. Use the training runtime for synchronized actions and fixed-step rollouts.
 
 ## Gripper Semantics
 
@@ -146,7 +165,7 @@ Do not merely hand the actuator name to the user and make them try it themselves
 
 ## Running Scenes
 
-Do not send the scene directly to `Applications/MuJoCo.app`. By default, start the skill's Python script and let it call `mujoco.viewer` internally:
+Launch the managed service with regular Python. Choose the scene's documented Studio variant for interactive presentation, and use the same path with the CLI.
 
 ```bash
 python scripts/mujoco_viewer.py /absolute/path/to/scene.xml

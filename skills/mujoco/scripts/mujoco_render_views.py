@@ -27,6 +27,22 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("scene", help="Path to the MuJoCo XML scene file.")
     parser.add_argument(
+        "--backend",
+        choices=["mujoco", "filament", "blender"],
+        default="mujoco",
+        help="Blender exports editable .blend and GLB only.",
+    )
+    parser.add_argument(
+        "--materials",
+        type=Path,
+        help="JSON mapping geom/material names to PBR directories.",
+    )
+    parser.add_argument(
+        "--save-model",
+        action="store_true",
+        help="Keep .blend and GLB with Filament PNGs.",
+    )
+    parser.add_argument(
         "--out-dir",
         default="/tmp/mujoco-render-views",
         help="Directory where rendered PNG files will be written.",
@@ -46,11 +62,22 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--views",
         nargs="+",
-        choices=sorted(STANDARD_VIEWS),
+        choices=sorted(STANDARD_VIEWS) + ["hero"],
         default=list(STANDARD_VIEWS),
         help="Views to render. Default: top bottom front back left right.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.backend == "mujoco" and (args.materials or args.save_model):
+        parser.error(
+            "--materials and --save-model require --backend filament or blender"
+        )
+    if (
+        min(args.width, args.height) <= 0
+        or not np.isfinite(args.distance_scale)
+        or args.distance_scale <= 0
+    ):
+        parser.error("Dimensions and camera distance must be positive and finite.")
+    return args
 
 
 def resolve_scene_path(scene: str) -> Path:
@@ -74,10 +101,7 @@ def write_png(path: Path, image: np.ndarray) -> None:
 
     height, width, channels = image.shape
     color_type = 2 if channels == 3 else 6
-    raw_rows = b"".join(
-        b"\x00" + image[row].tobytes()
-        for row in range(height)
-    )
+    raw_rows = b"".join(b"\x00" + image[row].tobytes() for row in range(height))
 
     def chunk(kind: bytes, payload: bytes) -> bytes:
         checksum = zlib.crc32(kind + payload) & 0xFFFFFFFF
@@ -100,7 +124,9 @@ def write_png(path: Path, image: np.ndarray) -> None:
     path.write_bytes(png)
 
 
-def resolve_keyframe_id(mujoco: object, model: object, selector: str | None) -> int | None:
+def resolve_keyframe_id(
+    mujoco: object, model: object, selector: str | None
+) -> int | None:
     if selector is None:
         return None
     if model.nkey < 1:
@@ -138,17 +164,28 @@ def render_views(args: argparse.Namespace) -> list[Path]:
         mujoco.mj_resetDataKeyframe(model, data, key_id)
     mujoco.mj_forward(model, data)
 
+    cameras = {}
+    for view_name in args.views:
+        azimuth, elevation = (
+            (30, -33) if view_name == "hero" else STANDARD_VIEWS[view_name]
+        )
+        camera = mujoco.MjvCamera()
+        camera.type = mujoco.mjtCamera.mjCAMERA_FREE
+        camera.lookat[:] = model.stat.center
+        camera.distance = float(model.stat.extent) * args.distance_scale
+        camera.azimuth = azimuth
+        camera.elevation = elevation
+        cameras[view_name] = camera
+
+    if args.backend != "mujoco":
+        from mujoco_visual import export_views
+
+        return export_views(model, data, cameras, out_dir, scene_path.stem, args)
+
     rendered_paths = []
     renderer = mujoco.Renderer(model, height=args.height, width=args.width)
     try:
-        for view_name in args.views:
-            azimuth, elevation = STANDARD_VIEWS[view_name]
-            camera = mujoco.MjvCamera()
-            camera.type = mujoco.mjtCamera.mjCAMERA_FREE
-            camera.lookat[:] = model.stat.center
-            camera.distance = float(model.stat.extent) * args.distance_scale
-            camera.azimuth = azimuth
-            camera.elevation = elevation
+        for view_name, camera in cameras.items():
             renderer.update_scene(data, camera=camera)
             image = renderer.render()
             out_path = out_dir / f"{scene_path.stem}_{view_name}.png"

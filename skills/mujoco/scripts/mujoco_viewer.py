@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import platform
 import queue
@@ -21,11 +22,11 @@ MJPYTHON_RELAUNCH_FLAG = "MUJOCO_VIEWER_UNDER_MJPYTHON"
 
 
 def ensure_mjpython_for_macos() -> None:
-    """MuJoCo GUI tools on macOS must run under mjpython."""
+    """The classic passive viewer on macOS needs mjpython."""
     if platform.system() != "Darwin":
         return
 
-    if os.environ.get(MJPYTHON_RELAUNCH_FLAG) == "1":
+    if os.environ.get(MJPYTHON_RELAUNCH_FLAG) == "1" or os.environ.get("MJPYTHON_BIN"):
         return
 
     mujoco_spec = importlib.util.find_spec("mujoco")
@@ -110,6 +111,7 @@ class ControlServer:
 
         self._server_socket = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._server_socket.bind(str(self.socket_path))
+        self.socket_path.chmod(0o600)
         self._server_socket.listen()
         self._server_socket.settimeout(0.5)
 
@@ -124,18 +126,20 @@ class ControlServer:
         if self._thread is not None:
             self._thread.join(timeout=1.0)
             self._thread = None
-        if self.socket_path.exists():
+        if self.socket_path.is_socket():
             self.socket_path.unlink()
 
     def _remove_stale_socket(self) -> None:
         if not self.socket_path.exists():
             return
 
+        if not self.socket_path.is_socket():
+            raise FileExistsError(self.socket_path)
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
                 client.settimeout(0.2)
                 client.connect(str(self.socket_path))
-        except OSError:
+        except ConnectionRefusedError:
             self.socket_path.unlink()
             return
 
@@ -155,8 +159,13 @@ class ControlServer:
                 break
 
             with connection:
-                response = self._handle_connection(connection)
-                connection.sendall((json.dumps(response) + "\n").encode("utf-8"))
+                connection.settimeout(5)
+                try:
+                    response = self._handle_connection(connection)
+                    connection.sendall((json.dumps(response) + "\n").encode("utf-8"))
+                except OSError:
+                    # A liveness probe or a timed-out CLI can disconnect early.
+                    continue
 
     def _handle_connection(self, connection: socket.socket) -> dict[str, Any]:
         try:
@@ -166,7 +175,12 @@ class ControlServer:
 
         response_queue: "queue.Queue[dict[str, Any]]" = queue.Queue(maxsize=1)
         self.request_queue.put(ViewerCommand(payload=payload, response_queue=response_queue))
-        return response_queue.get()
+        while not self._stop_event.is_set():
+            try:
+                return response_queue.get(timeout=0.25)
+            except queue.Empty:
+                continue
+        return {"ok": False, "error": "Viewer closed."}
 
     def _read_payload(self, connection: socket.socket) -> dict[str, Any]:
         chunks = []
@@ -196,6 +210,10 @@ def parse_args() -> argparse.Namespace:
         description="Open the MuJoCo viewer and expose a local control socket."
     )
     parser.add_argument("scene", help="Path to the MuJoCo XML scene file.")
+    parser.add_argument("--backend", choices=("auto", "studio", "classic"), default="auto",
+                        help="Prefer Studio 4 with live Filament; classic uses mujoco.viewer.")
+    parser.add_argument("--paused", action="store_true", help="Start Studio paused.")
+    parser.add_argument("--camera", help="Initial Studio camera name.")
     parser.add_argument(
         "--key",
         help=(
@@ -211,6 +229,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def clamp_ctrl(model: Any, actuator_id: int, value: float) -> float:
+    if not math.isfinite(value):
+        raise ValueError("Control values must be finite.")
     if model.actuator_ctrllimited[actuator_id]:
         low, high = model.actuator_ctrlrange[actuator_id]
         return max(low, min(high, value))
@@ -320,6 +340,7 @@ def handle_command(
     data: Any,
     initial_key_id: int | None = None,
     viewer_handle: Any | None = None,
+    studio: Any | None = None,
 ) -> dict[str, Any]:
     import mujoco
 
@@ -337,6 +358,9 @@ def handle_command(
                 "scene_path": str(scene_path),
                 "socket_path": str(socket_path),
                 "simulation_time": float(data.time),
+                "mujoco_version": mujoco.__version__,
+                "python": sys.executable,
+                **(studio.status() if studio else {"backend": "classic", "renderer": "OpenGL"}),
                 "actuator_count": model.nu,
                 "loaded_keyframe": keyframe_name(model, initial_key_id),
                 "ctrl": data.ctrl.tolist(),
@@ -348,6 +372,12 @@ def handle_command(
 
     if command_name == "ctrl":
         return {"ok": True, "result": {"ctrl": data.ctrl.tolist()}}
+
+    if command_name in ("pause", "resume"):
+        if studio is None:
+            raise ValueError("Pause and resume require --backend studio.")
+        studio.pause(command_name == "pause")
+        return {"ok": True, "result": studio.status()}
 
     if command_name == "set":
         actuator_id = resolve_actuator_id(model, command.get("actuator"))
@@ -366,10 +396,13 @@ def handle_command(
         }
 
     if command_name == "set_batch":
-        applied = []
+        updates = []
         for selector, requested_value in parse_batch_assignments(command):
             actuator_id = resolve_actuator_id(model, selector)
             clamped_value = float(clamp_ctrl(model, actuator_id, requested_value))
+            updates.append((actuator_id, clamped_value))
+        applied = []
+        for actuator_id, clamped_value in updates:
             data.ctrl[actuator_id] = clamped_value
             applied.append(
                 {
@@ -391,9 +424,13 @@ def handle_command(
         count = int(command.get("count", 1))
         if count < 1:
             raise ValueError("step count must be >= 1")
-        for _ in range(count):
-            mujoco.mj_step(model, data)
-            if viewer_handle is not None:
+        if studio is not None:
+            studio.step(count)
+        else:
+            for _ in range(count):
+                mujoco.mj_step(model, data)
+                if viewer_handle is None:
+                    continue
                 viewer_handle.sync()
                 time.sleep(model.opt.timestep)
         return {
@@ -406,7 +443,9 @@ def handle_command(
         }
 
     if command_name == "reset":
-        if initial_key_id is not None:
+        if studio is not None:
+            studio.reset(initial_key_id)
+        elif initial_key_id is not None:
             mujoco.mj_resetDataKeyframe(model, data, initial_key_id)
         else:
             mujoco.mj_resetData(model, data)
@@ -432,6 +471,7 @@ def process_pending_commands(
     data: Any,
     initial_key_id: int | None = None,
     viewer_handle: Any | None = None,
+    studio: Any | None = None,
 ) -> None:
     while True:
         try:
@@ -448,6 +488,7 @@ def process_pending_commands(
                 data=data,
                 initial_key_id=initial_key_id,
                 viewer_handle=viewer_handle,
+                studio=studio,
             )
         except Exception as exc:
             response = {"ok": False, "error": str(exc)}
@@ -455,6 +496,8 @@ def process_pending_commands(
 
 
 def main() -> None:
+    from env_bootstrap import select_viewer
+
     args = parse_args()
     scene_path = resolve_scene_path(args.scene)
     socket_path = (
@@ -462,10 +505,13 @@ def main() -> None:
         if args.socket
         else control_socket_path(scene_path)
     )
-    ensure_mjpython_for_macos()
+    backend = select_viewer(args.backend)
+    if backend == "classic":
+        if args.paused or args.camera:
+            raise ValueError("--paused and --camera require Studio.")
+        ensure_mjpython_for_macos()
 
     import mujoco
-    import mujoco.viewer
 
     model = mujoco.MjModel.from_xml_path(str(scene_path))
     data = mujoco.MjData(model)
@@ -477,12 +523,18 @@ def main() -> None:
     control_server = ControlServer(socket_path=socket_path, request_queue=request_queue)
     control_server.start()
 
-    print(f"Opening MuJoCo viewer for: {scene_path}")
-    print(f"Control socket ready: {socket_path}")
+    print(f"Opening MuJoCo {mujoco.__version__} ({backend}) for: {scene_path}", flush=True)
+    print(f"Control socket ready: {socket_path}", flush=True)
     if initial_key_id is not None:
         print(f"Loaded keyframe: {keyframe_name(model, initial_key_id)}")
 
     try:
+        if backend == "studio":
+            from studio_viewer import run_studio
+            run_studio(model, data, scene_path, socket_path, request_queue,
+                       initial_key_id, args, process_pending_commands)
+            return
+        import mujoco.viewer
         with mujoco.viewer.launch_passive(model, data) as viewer_handle:
             while viewer_handle.is_running():
                 process_pending_commands(

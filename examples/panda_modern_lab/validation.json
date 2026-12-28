@@ -1,0 +1,79 @@
+{
+  "command": "python3 tools/validate.py",
+  "mujoco": "4.0.0",
+  "backend": "native CPU",
+  "seed": null,
+  "initial_contacts": 0,
+  "baseline_steps": 800,
+  "repetitions": 2,
+  "atol": 1e-10,
+  "observed_max_abs_error": 0.0,
+  "support": [
+    {
+      "pair": [
+        "bed_collision",
+        "sample"
+      ],
+      "first_step": 57,
+      "steps": 500,
+      "final_center_z_m": 0.8849984724789847
+    },
+    {
+      "pair": [
+        "floor_collision",
+        "sample"
+      ],
+      "first_step": 57,
+      "steps": 500,
+      "final_center_z_m": 0.0249984486989884
+    }
+  ],
+  "approach": {
+    "first_step": 1422,
+    "bed_contacts": [
+      "left_finger_part_0",
+      "right_finger_part_0"
+    ]
+  },
+  "push": {
+    "contact_frame": 1876,
+    "steps": 3150,
+    "contacts": [
+      [
+        "bed_collision",
+        "sample"
+      ],
+      [
+        "left_finger_part_0",
+        "sample"
+      ],
+      [
+        "left_finger_part_1",
+        "sample"
+      ],
+      [
+        "left_finger_part_2",
+        "sample"
+      ],
+      [
+        "right_finger_part_0",
+        "sample"
+      ],
+      [
+        "right_finger_part_1",
+        "sample"
+      ],
+      [
+        "right_finger_part_3",
+        "sample"
+      ]
+    ],
+    "penetration_mm": 0.654364466850874,
+    "displacement_mm": 105.97029814143963,
+    "final_xyz": [
+      0.26297029814143963,
+      -0.006372662680887411,
+      0.8849984724789712
+    ]
+  }
+}

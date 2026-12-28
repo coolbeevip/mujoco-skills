@@ -1,0 +1,7 @@
+# Keep the bytes checked by training_contract.json and source.json intact.
+/scene.xml -text
+/robot.xml -text
+environment/** -text
+materials/** -text
+panda/** -text
+open_studio.command text eol=lf

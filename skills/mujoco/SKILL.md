@@ -1,6 +1,6 @@
 ---
 name: mujoco
-description: "Build, validate, and control MuJoCo/MJCF robot scenes, including scenes intended for robot learning, reinforcement learning, and reproducible headless simulation. Use for MuJoCo scene creation, model inspection, viewer operation, actuator experiments, and training-environment preparation."
+description: "Build, validate, control and render MuJoCo/MJCF robot scenes. Use for Blender environment modeling, MuJoCo Menagerie robot assets, Poly Haven or ambientCG PBR materials, Filament previews, live MuJoCo Studio 4 simulation, classic viewer operation, actuator experiments, and reproducible headless simulation or reinforcement learning preparation."
 ---
 
 # MuJoCo
@@ -11,6 +11,7 @@ First classify the user's task, then load only the relevant reference:
 
 - **MuJoCo Scene Builder**: Create or modify `MJCF` / `XML`, build scenes, place robots/tables/objects, fix `body` / `joint` / `geom` / `site` / `contact` / `inertial` structure, compile/debug models, and open scenes for visual inspection.
   Read [references/scene-builder.md](references/scene-builder.md).
+- **Modeling and rendering**: For Blender authoring, asset downloads, photorealistic material requests, editable scenes, GLB or Filament previews, read [references/visuals.md](references/visuals.md). Use Blender for static surroundings, Menagerie for matching robots and Poly Haven or ambientCG for PBR maps. Keep articulated physics in MJCF. Use native Studio 4 with live Filament for interaction. Use the WebAssembly renderer for static PBR exports. Report asset provenance and any visual approximations.
 - **MuJoCo Robot Control**: Inspect model structure, start a viewer, execute actuator control, run minimal control experiments, open/close grippers, and distinguish model problems from control-chain problems.
   Read [references/robot-control.md](references/robot-control.md).
 - **Training Preparation**: For every newly created robot scene, read the scene foundation and contract sections of [references/training-readiness.md](references/training-readiness.md). For explicit training, reinforcement learning, dataset generation, or environment implementation requests, also read its runtime and validation sections. Opening, listing, or inspecting an existing scene does not require creating training artifacts.
@@ -41,11 +42,14 @@ For combined tasks:
 
 ## Scripts And Resources
 
-- Viewer service entry point: `scripts/mujoco_viewer.py`
+- Interactive simulation uses `scripts/mujoco_viewer.py` with Studio 4 and live Filament by default. Prefer the documented Studio XML when a scene provides one. Check `info` for the selected version, backend and renderer. Use `--backend studio` when required, or `--backend classic` for compatibility.
 - Control and query entry point: `scripts/mujoco_cli.py`
 - Scene physical sanity checker: `scripts/mujoco_scene_check.py`
 - Grasp-chain verifier: `scripts/mujoco_grasp_check.py`
 - Offscreen multi-view renderer: `scripts/mujoco_render_views.py`
+- Blender and GLB export: `scripts/mujoco_render_views.py --backend blender`. Filament PNGs: `--backend filament`, optionally with `--materials` and `--save-model`.
+- Blender static environment exporter: `scripts/blender_to_mjcf.py` (run inside Blender)
+- Robot and texture downloads: `scripts/mujoco_assets.py`
 - Environment and path helpers: `scripts/env_bootstrap.py`, `scripts/path_utils.py`
 - Training contract, headless runtime requirements, and acceptance matrix: `references/training-readiness.md`
 - Resolve bundled scripts relative to this skill directory, not the generated scene's working directory. The existing scene/grasp checkers provide partial diagnostics, not a complete training-readiness gate.
