@@ -35,3 +35,9 @@ Restart Codex in your project and try a prompt below.
 [![UR5e, conveyor, sorting bins and control cabinet inside the safety fence](https://raw.githubusercontent.com/coolbeevip/mujoco-industrial-workcell/main/renders/overview.png)](https://github.com/coolbeevip/mujoco-industrial-workcell)
 
 > Use `$mujoco` to build an industrial sorting workcell with a UR5e and a Robotiq 2F-85 gripper. Stop the conveyor at the pickup point, use an overhead camera to identify each part, and sort the parts by color into three bins. Record each run for evaluation and replay.
+
+### [TidyBot Precision Parts Factory](https://github.com/coolbeevip/mujoco-tidybot-factory)
+
+[![Stanford TidyBot at the input conveyor, with storage racks, a CNC machine and the assembly station across the aisle](https://raw.githubusercontent.com/coolbeevip/mujoco-tidybot-factory/main/outputs/blender/factory_eye_level.png)](https://github.com/coolbeevip/mujoco-tidybot-factory)
+
+> Use `$mujoco` to build a precision parts factory with the official Stanford TidyBot MJCF from MuJoCo Menagerie. Model two conveyors and a CNC machine in Blender, verify that parts stop at the gates in MuJoCo, and replay the same scene from the base and wrist cameras.
