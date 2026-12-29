@@ -2,7 +2,7 @@
 
 Use `$mujoco` in Codex to build robot scenes, check collisions, and control actuators in MuJoCo Studio. Model environments in Blender and render them with Google Filament.
 
-[Examples](#examples) · [Quick start](#quick-start) · [Software requirements](#software-requirements) · [Guides](#guides)
+[Examples](#examples) · [Gallery](#gallery) · [Quick start](#quick-start) · [Software requirements](#software-requirements) · [Guides](#guides)
 
 > Use $mujoco to model a modern robotics lab in Blender with a Franka Panda from MuJoCo Menagerie and realistic materials from Poly Haven and ambientCG, render it with Filament, and verify collisions in MuJoCo.
 
@@ -16,6 +16,13 @@ Use `$mujoco` in Codex to build robot scenes, check collisions, and control actu
 | [MicroDuck](examples/microduck/) | Run nine pretrained policies on CPU, walk the robot with keyboard controls, or check a motion sequence without a window. Install the [policy dependencies](examples/microduck/requirements.txt). |
 
 The examples and scene checks in this README were validated with Codex GPT-6.3.
+
+## Gallery
+
+| [Franka Panda lab](https://github.com/coolbeevip/mujoco-panda-lab) | [Industrial sorting workcell](https://github.com/coolbeevip/mujoco-industrial-workcell) |
+| :---: | :---: |
+| [![Panda gripper touching a cube on the workbench](examples/panda_modern_lab/renders/contact.png)](https://github.com/coolbeevip/mujoco-panda-lab) | [![UR5e beside a conveyor and three sorting bins](images/industrial-workcell.png)](https://github.com/coolbeevip/mujoco-industrial-workcell) |
+| Edit the lab in Blender or replay the Panda’s 105.97 mm cube push in MuJoCo. | [Watch the UR5e sort three parts](https://github.com/coolbeevip/mujoco-industrial-workcell/blob/main/preview.mp4) with an overhead camera and a Robotiq 2F-85 gripper. |
 
 ## Quick start
 
