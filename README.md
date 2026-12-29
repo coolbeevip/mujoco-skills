@@ -26,12 +26,12 @@ Restart Codex in your project and try a prompt below.
 
 ### [Franka Panda Lab](https://github.com/coolbeevip/mujoco-panda-lab)
 
-[![Franka Panda at the workbench in Motion Lab 07](images/panda-lab.png)](https://github.com/coolbeevip/mujoco-panda-lab)
+[![Franka Panda at the workbench in Motion Lab 07](https://raw.githubusercontent.com/coolbeevip/mujoco-panda-lab/main/renders/overview.png)](https://github.com/coolbeevip/mujoco-panda-lab)
 
 > Use `$mujoco` to create a modern robotics lab. Model it in Blender, get a Franka Panda from MuJoCo Menagerie and realistic materials from Poly Haven and ambientCG, render with Filament, and verify physical collisions.
 
 ### [Industrial Sorting Workcell](https://github.com/coolbeevip/mujoco-industrial-workcell)
 
-[![UR5e, conveyor, sorting bins and control cabinet inside the safety fence](images/industrial-workcell.png)](https://github.com/coolbeevip/mujoco-industrial-workcell)
+[![UR5e, conveyor, sorting bins and control cabinet inside the safety fence](https://raw.githubusercontent.com/coolbeevip/mujoco-industrial-workcell/main/renders/overview.png)](https://github.com/coolbeevip/mujoco-industrial-workcell)
 
 > Use `$mujoco` to build an industrial sorting workcell with a UR5e and a Robotiq 2F-85 gripper. Stop the conveyor at the pickup point, use an overhead camera to identify each part, and sort the parts by color into three bins. Record each run for evaluation and replay.
