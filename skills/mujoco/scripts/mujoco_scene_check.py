@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -96,11 +97,12 @@ MANIPULATION_TOKENS = (
     "sort",
     "sorting",
     "pick",
+    "picking",
+    "pickplace",
     "place",
+    "placing",
     "grasp",
-    "bin",
-    "cube",
-    "block",
+    "grasping",
 )
 
 END_EFFECTOR_TOKENS = (
@@ -570,7 +572,15 @@ def has_named_end_effector(mujoco: object, model: object) -> bool:
 
 
 def scene_has_manipulation_semantics(mujoco: object, model: object) -> bool:
-    return contains_any(model_name_blob(mujoco, model), MANIPULATION_TOKENS)
+    names = model_name_blob(mujoco, model)
+    words = set(re.findall(r"[a-z]+", names))
+    if words.intersection(MANIPULATION_TOKENS):
+        return True
+    # A calibration cube or a control cabinet alone implies no grasping task.
+    return bool(words.intersection({"bin", "cube", "block"})) and (
+        contains_any(names, FIXED_ARM_TOKENS)
+        or ("bin" in words and bool(words.intersection({"cube", "block"})))
+    )
 
 
 def check_end_effector_presence_for_manipulation(
@@ -750,8 +760,15 @@ def humanoid_root_body_id(mujoco: object, model: object) -> int | None:
             return body_id
     if not is_humanoid_model(mujoco, model):
         return None
-    free_ids = free_body_ids(mujoco, model)
-    return free_ids[0] if free_ids else None
+    # An industrial arm also has a shoulder, elbow and left/right fingers.
+    # Never apply the standing test to an unrelated free workpiece.
+    for root in free_body_ids(mujoco, model):
+        names = name_blob(
+            *(body_name(mujoco, model, i) for i in descendant_body_ids(model, root))
+        )
+        if contains_any(names, HUMANOID_TOKENS):
+            return root
+    return None
 
 
 def geom_body_name_blob(mujoco: object, model: object, geom_id: int) -> str:
