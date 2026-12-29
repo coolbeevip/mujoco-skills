@@ -53,18 +53,51 @@ def material_map(path):
     return result
 
 
-def snapshot(model, data, root, materials):
+def selected_geoms(model, mask):
+    """Match the visualizer's treatment of group IDs outside the mask range."""
+    return mask[np.clip(model.geom_group, 0, len(mask) - 1)].astype(bool)
+
+
+def compiled_maps(model, mat, root, name):
     from mujoco_render_views import write_png
 
-    groups = mujoco.MjvOption().geomgroup
+    roles = mujoco.mjtTextureRole
+    maps = {}
+    for role, channel in (
+        ("color", roles.mjTEXROLE_RGB),
+        ("roughness", roles.mjTEXROLE_ROUGHNESS),
+        ("metallic", roles.mjTEXROLE_METALLIC),
+        ("normal", roles.mjTEXROLE_NORMAL),
+    ):
+        tex = model.mat_texid[mat, channel]
+        if tex < 0:
+            continue
+        if model.tex_type[tex] != mujoco.mjtTexture.mjTEXTURE_2D:
+            warnings.warn(f"Skipping non-2D {role} texture on {name}")
+            continue
+        path = root / f"texture_{tex}_{role}.png"
+        if not path.exists():
+            shape = model.tex_height[tex], model.tex_width[tex], model.tex_nchannel[tex]
+            start = model.tex_adr[tex]
+            pixels = model.tex_data[start : start + np.prod(shape)].reshape(shape)
+            if shape[-1] == 1:
+                pixels = np.repeat(pixels, 3, axis=2)
+            write_png(path, pixels)
+        maps[role] = str(path)
+    return maps
+
+
+def snapshot(model, data, root, materials, *, mask=None, indices=None):
+    groups = mujoco.MjvOption().geomgroup if mask is None else mask
+    selected = selected_geoms(model, groups)
     used = set()
     objects = []
-    for i in range(model.ngeom):
+    for i in range(model.ngeom) if indices is None else indices:
         mat = model.geom_matid[i]
         rgba = model.geom_rgba[i]
         if mat >= 0 and np.array_equal(rgba, [0.5, 0.5, 0.5, 1]):
             rgba = model.mat_rgba[mat]
-        if not groups[model.geom_group[i]] or rgba[3] <= 0:
+        if not selected[i] or rgba[3] <= 0:
             continue
         kind = mujoco.mjtGeom(model.geom_type[i]).name.removeprefix("mjGEOM_").lower()
         name = model.geom(i).name or f"geom_{i}"
@@ -82,33 +115,24 @@ def snapshot(model, data, root, materials):
 
         material = model.material(mat).name if mat >= 0 else ""
         maps = {}
+        repeat = None
+        uniform = False
         for selector in (f"geom:{name}", f"material:{material}"):
             if selector in materials:
                 maps = materials[selector]
                 used.add(selector)
                 break
         if mat >= 0 and not maps:
-            tex = model.mat_texid[mat, mujoco.mjtTextureRole.mjTEXROLE_RGB]
-            if tex >= 0 and model.tex_type[tex] == mujoco.mjtTexture.mjTEXTURE_2D:
-                path = root / f"texture_{tex}.png"
-                if not path.exists():
-                    shape = (
-                        model.tex_height[tex],
-                        model.tex_width[tex],
-                        model.tex_nchannel[tex],
-                    )
-                    start = model.tex_adr[tex]
-                    pixels = model.tex_data[start : start + np.prod(shape)].reshape(
-                        shape
-                    )
-                    write_png(path, pixels)
-                maps["color"] = str(path)
-            elif tex >= 0:
-                warnings.warn(f"Using flat color for non-2D texture on {name}")
+            maps = compiled_maps(model, mat, root, name)
+            if maps:
+                repeat = model.mat_texrepeat[mat].tolist()
+                uniform = bool(model.mat_texuniform[mat])
         rough = float(model.mat_roughness[mat]) if mat >= 0 else -1
         metal = float(model.mat_metallic[mat]) if mat >= 0 else -1
         objects.append(
             dict(
+                id=int(i),
+                visual_only=not (model.geom_contype[i] or model.geom_conaffinity[i]),
                 name=name,
                 body=model.body(model.geom_bodyid[i]).name,
                 kind=kind,
@@ -119,14 +143,18 @@ def snapshot(model, data, root, materials):
                 rgba=rgba.tolist(),
                 material=material,
                 maps=maps,
+                repeat=repeat,
+                uniform=uniform,
                 roughness=rough if rough >= 0 else 0.48,
                 metallic=max(metal, 0),
+                emission=float(model.mat_emission[mat]) if mat >= 0 else 0,
             )
         )
-    if not objects:
-        raise ValueError("No visible geometry in default groups.")
-    if unused := materials.keys() - used:
-        raise ValueError(f"Unmatched PBR selectors: {sorted(unused)}")
+    if indices is None:
+        if not objects:
+            raise ValueError("No visible geometry in selected groups.")
+        if unused := materials.keys() - used:
+            raise ValueError(f"Unmatched PBR selectors: {sorted(unused)}")
     return objects
 
 
@@ -149,7 +177,7 @@ def camera_views(model, data, cameras):
     return result
 
 
-def export_views(model, data, cameras, out, stem, args):
+def blender_executable():
     blender = os.getenv("BLENDER_BIN") or shutil.which("blender")
     if (
         not blender
@@ -158,6 +186,11 @@ def export_views(model, data, cameras, out, stem, args):
         blender = "/Applications/Blender.app/Contents/MacOS/Blender"
     if not blender:
         raise RuntimeError("Install Blender or set BLENDER_BIN to its executable.")
+    return blender
+
+
+def export_views(model, data, cameras, out, stem, args):
+    blender = blender_executable()
     keep = args.save_model or args.backend == "blender"
     outputs = [out / f"{stem}.{ext}" for ext in ("blend", "glb")] if keep else []
     for path in outputs:

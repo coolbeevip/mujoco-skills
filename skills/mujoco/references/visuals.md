@@ -4,6 +4,7 @@ Use the skill directory as the working directory for these examples. Resolve sce
 
 - Existing MJCF → PNG. Use the default MuJoCo renderer for routine inspection or `--backend filament` for PBR presentation.
 - Existing MJCF → editable geometry. Use `--backend blender` to save a packed Blender project and GLB at the selected pose. This only needs Python, MuJoCo, NumPy and Blender.
+- Recorded motion or calibrated presentation → [Blender rendering](blender-rendering.md). Render the same state and named cameras with Cycles or EEVEE. For reference matching, follow the [visual review workflow](visual-quality.md).
 - New environment → MJCF. Author the static surroundings in Blender and export a separate include. Keep the robot, movable objects, contact parameters, sensors, actuators and keyframes in MuJoCo. Follow [scene-builder.md](scene-builder.md) and [training-readiness.md](training-readiness.md) when creating scenes.
 
 ## Live Filament in Studio
@@ -25,6 +26,20 @@ python scripts/mujoco_assets.py ambientcg Concrete034 --out-dir /tmp/cell/concre
 - Choose the correct [Menagerie](https://github.com/google-deepmind/mujoco_menagerie) directory and variant. With no revision, the tool resolves main to a commit. It reads the public Git tree, downloads that directory from jsDelivr or GitHub and verifies Git blob IDs. Inspect the model README, license and external dependencies. Preserve notices, even for mesh derivatives. A robot may need additional directories or a newer MuJoCo version. Load its supplied scene before composition.
 - [Poly Haven](https://polyhaven.com/our-api) and [ambientCG](https://docs.ambientcg.com/license/) texture assets are CC0. Identify the source in the handoff. Start with 1K, increase to `--resolution 2K` or `4K` for closeups if available. The downloader expects diffuse/color, OpenGL normal and roughness maps, plus standalone metalness where available. For other layouts supply local maps. Keep `source.json` with paths, hashes and source information. Reuse saved files for reproducibility.
 - Do not infer friction, stiffness or contact geometry from visual textures.
+
+### Verify offline assets
+
+Check the files listed in each downloader `source.json` before assembly. Record the scene's complete MJCF dependency list after assembly and check it again from a clean copy.
+
+```bash
+python scripts/mujoco_asset_verify.py /tmp/cell
+python scripts/mujoco_asset_verify.py /tmp/cell/scene.xml --write /tmp/cell/dependencies.json
+python scripts/mujoco_asset_verify.py /tmp/cell/scene.xml --check /tmp/cell/dependencies.json
+```
+
+Directory checks verify SHA-256 and any recorded Git blob IDs. XML checks use MuJoCo 4 to discover includes and referenced assets. Use trusted local XML with relative references. MuJoCo reads includes before the script can check their paths.
+
+The default boundary is the nearest project marker (`.git`, `pyproject.toml` or a `scenes/` layout), falling back to the XML directory. Pass `--root /tmp/cell` for other layouts with shared assets. The digest is independent of checkout location. Keep the trusted manifest with the project. Verify external PBR maps and Blender sources separately if MJCF does not reference them. Compile and test the model after verification.
 
 ## Author static surroundings in Blender
 
@@ -70,7 +85,7 @@ python scripts/mujoco_render_views.py /tmp/cell/ur5e/scene.xml --key home --back
 python scripts/mujoco_render_views.py /tmp/cell/scene.xml --key home --backend filament --materials /tmp/cell/pbr.json --save-model --views hero top front --out-dir /tmp/cell/preview
 ```
 
-Use an existing key name or omit `--key` for qpos0. Omit `--materials` to use compiled colors and basic 2D RGB textures. Use a fresh output directory to preserve edits. Check PNG dimensions, nonblank content, framing, shadows and pose. Report failures explicitly if the requested backend cannot run.
+Use an existing key name, omit `--key` for qpos0 or select a [recorded pose](simulation-replay.md) with `--replay runs/trial.jsonl --frame 12`. Omit `--materials` to use compiled colors and 2D RGB, roughness, metallic and normal layers. Use a fresh output directory to preserve edits. Check PNG dimensions, nonblank content, framing, shadows and pose. Report failures explicitly if the requested backend cannot run.
 
 The exporter reads world-space geom transforms after forward computation, includes the default visible groups (0–2), omits transparent helpers and uses the compiled mesh vertices without reapplying scale. Blender converts Z up to glTF Y up. Filament uses MuJoCo free-camera poses with its own directional light and ambient fill. Playwright supplies the local WASM runtime and embedded GLB directly to headless Chrome. Rendering needs no server or asset upload.
 

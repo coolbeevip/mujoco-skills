@@ -47,10 +47,13 @@ def parse_args() -> argparse.Namespace:
         default="/tmp/mujoco-render-views",
         help="Directory where rendered PNG files will be written.",
     )
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
         "--key",
         help="Optional keyframe name, id, or 'first' to load before rendering.",
     )
+    source.add_argument("--replay", type=Path, help="Recording from mujoco_record.py")
+    parser.add_argument("--frame", type=int, help="Zero-based recording index (default 0)")
     parser.add_argument("--width", type=int, default=1600)
     parser.add_argument("--height", type=int, default=1200)
     parser.add_argument(
@@ -67,6 +70,8 @@ def parse_args() -> argparse.Namespace:
         help="Views to render. Default: top bottom front back left right.",
     )
     args = parser.parse_args()
+    if args.frame is not None and (not args.replay or args.frame < 0):
+        parser.error("--frame requires --replay and a nonnegative index")
     if args.backend == "mujoco" and (args.materials or args.save_model):
         parser.error(
             "--materials and --save-model require --backend filament or blender"
@@ -159,10 +164,15 @@ def render_views(args: argparse.Namespace) -> list[Path]:
     model.vis.global_.offwidth = max(model.vis.global_.offwidth, args.width)
     model.vis.global_.offheight = max(model.vis.global_.offheight, args.height)
     data = mujoco.MjData(model)
-    key_id = resolve_keyframe_id(mujoco, model, args.key)
-    if key_id is not None:
-        mujoco.mj_resetDataKeyframe(model, data, key_id)
-    mujoco.mj_forward(model, data)
+    if args.replay:
+        from mujoco_replay import restore_frame
+
+        restore_frame(model, data, args.replay, args.frame or 0, scene=scene_path)
+    else:
+        key_id = resolve_keyframe_id(mujoco, model, args.key)
+        if key_id is not None:
+            mujoco.mj_resetDataKeyframe(model, data, key_id)
+        mujoco.mj_forward(model, data)
 
     cameras = {}
     for view_name in args.views:

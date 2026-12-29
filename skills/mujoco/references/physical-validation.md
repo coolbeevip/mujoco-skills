@@ -1,0 +1,72 @@
+# Physical acceptance
+
+Use this workflow when a scene must demonstrate physical behavior. Keep the [scene checks](scene-builder.md) and [training contract](training-readiness.md) for new scenes. Run headless at the requested initial pose before rendering. Record the scene revision, assets, timestep, baseline controls, test duration and measured tolerances.
+
+## Run a baseline
+
+From the skill directory, substitute the actual scene path and key. Omit `--key` for the model defaults. Choose a step count from the compiled timestep. At 2 ms, 30,000 steps cover 60 simulated seconds.
+
+```bash
+python scripts/mujoco_scene_check.py /path/to/scene.xml --key ready
+python scripts/mujoco_acceptance.py /path/to/scene.xml --key ready --steps 30000 --out /tmp/baseline.json
+```
+
+The second command runs twice with fresh model copies and data, using the keyframe controls or reset defaults. It checks finite state, MuJoCo warnings and reproducible endpoints. Penetration is measured in meters. A passive pass establishes numerical behavior only. An unsupported part can fall reproducibly. Add assertions for the intended task.
+
+## Exercise named equipment
+
+Write a project-local JSON plan and supply `--plan /path/to/acceptance.json` in place of `--steps`. Compare the stage durations to actual physical travel and allow settling time. The following plan fits a horizontal +X belt at 2 ms with a free box and a position-controlled door. Replace the names and bounds with those from the model. The limits here are examples.
+
+```json
+{
+  "max_penetration_m": 0.002,
+  "repeat_atol": 1e-9,
+  "stages": [
+    {
+      "name": "advance",
+      "steps": 500,
+      "surfacevel": {"belt": [0.1, 0, 0]},
+      "ctrl": {"drive": 0.4},
+      "joint": {"slide": [0.399, 0.401]},
+      "dx": {"stock": [0.095, 0.105]},
+      "speed": {"stock": [0.095, 0.105]},
+      "touch": [["part", "belt"]],
+      "avoid": [["part", "panel"]]
+    },
+    {
+      "name": "stop",
+      "steps": 100,
+      "surfacevel": {"belt": [0, 0, 0]},
+      "dx": {"stock": [0, 0.005]},
+      "speed": {"stock": [0, 0.001]},
+      "contact": [["belt", "part"]],
+      "inside": {"part": "volume"}
+    }
+  ]
+}
+```
+
+Each stage requires a unique name and positive integer step count. Commands persist until changed. The checker applies commands once per stage and never rewrites workpiece poses.
+
+| Field | Interpretation |
+| --- | --- |
+| `ctrl` | Actuator name to scalar control, in that actuator’s units and range |
+| `surfacevel` | Geom name to three local linear components in m/s, optionally followed by three angular components in rad/s. Three components clear any prior angular velocity |
+| `joint` | Hinge or slide name to inclusive endpoint bounds in radians or meters |
+| `dx`, `dy`, `dz` | Body name to inclusive signed world-axis displacement bounds in meters from the start of this stage |
+| `speed` | Body name to inclusive bounds on final body-origin linear speed in m/s |
+| `touch`, `avoid`, `contact` | Unordered geom pairs required at least once, forbidden throughout, or required at the end, respectively. Counts nonpositive-distance solver contacts, including stage boundaries |
+| `inside` | Box geom name to box site name. All eight corners must fit in the oriented volume at the endpoint. Define the site as the usable interior, including any documented tolerance for contact compression |
+
+Optional `max_penetration_m` bounds the deepest reported contact overlap per stage. Choose it from geometry scale and contact softness. `repeat_atol` defaults to 1e-9 for the maximum absolute difference in stage-end qpos, qvel, activation, controls and time. The command emits JSON and returns nonzero on failure. Use a new report filename for each run.
+
+Contact probes sample solver evaluations and integrated stage endpoints. Fast objects can still pass between samples. Reduce the timestep and repeat when travel per step approaches the thinnest feature. For RK4, run the checker in its own process. It temporarily observes all four force evaluations through MuJoCo's process-wide control callback and fails if a controller already owns that callback or the evaluations are unavailable.
+
+## Choose evidence by task
+
+- **Transport**. Check travel at two speeds, contact with a raised gate and bounded net drift while another part advances. Check coasting after stopping. Lower the gate and confirm the released part loses belt contact and receives no remote drive. A blocked part may rebound. Check speed and sustained contact separately before claiming rest.
+- **Containers and mechanisms**. Check free fall, support, settling and containment. A center point alone cannot prove containment. For compound shapes test every relevant piece or use a scene-specific fit test. Check door endpoints in both directions and clearance through the actual opening.
+- **Manipulation**. Run the [grasp-chain check](scene-builder.md#6-grasping-tasks-require-a-minimal-grasp-validation) for contact, lift and release. A contact pair alone establishes neither force closure nor successful lifting.
+- **Mobile robots**. Test representative dock poses, swept clearance and camera visibility. Report geometric reach, collision-free approach and successful execution separately. Retain scene-specific scripts for IK, navigation, automatic feeding, controller callbacks and randomized resets.
+
+Rerun probes after changing visual detail or quality. Compare named joints, actuator ranges, task colliders, inertia, camera calibration and measured motion. Raw geom indices may change. Report failed stages and untested behaviors alongside successful ones.

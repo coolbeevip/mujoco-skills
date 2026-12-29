@@ -1,13 +1,13 @@
 ---
 name: mujoco
-description: "Build, validate, control and render MuJoCo/MJCF robot scenes. Use for Blender environment modeling, MuJoCo Menagerie robot assets, Poly Haven or ambientCG PBR materials, Filament previews, live MuJoCo Studio 4 simulation, classic viewer operation, actuator experiments, and reproducible headless simulation or reinforcement learning preparation."
+description: "Build, validate, control and render MuJoCo/MJCF robot scenes. Use for reference-based Blender modeling, Menagerie robots, Poly Haven or ambientCG materials, live Studio 4 and Filament, classic viewer operation, actuator and contact tests, calibrated RGB/depth/segmentation, deterministic recording, synchronized Blender renders and robot learning preparation."
 ---
 
 # MuJoCo
 
 Create physically meaningful scenes that can be reused for robot learning. Preserve the user's requested task and distinguish scene preparation from implementing or running a training system.
 
-First classify the user's task, then load only the relevant reference:
+Choose the relevant guides. A simple inspection or viewer request needs only its own workflow.
 
 - **MuJoCo Scene Builder**: Create or modify `MJCF` / `XML`, build scenes, place robots/tables/objects, fix `body` / `joint` / `geom` / `site` / `contact` / `inertial` structure, compile/debug models, and open scenes for visual inspection.
   Read [references/scene-builder.md](references/scene-builder.md).
@@ -16,11 +16,23 @@ First classify the user's task, then load only the relevant reference:
   Read [references/robot-control.md](references/robot-control.md).
 - **Training Preparation**: For every newly created robot scene, read the scene foundation and contract sections of [references/training-readiness.md](references/training-readiness.md). For explicit training, reinforcement learning, dataset generation, or environment implementation requests, also read its runtime and validation sections. Opening, listing, or inspecting an existing scene does not require creating training artifacts.
 
+## Specialized workflows
+
+| When requested or required by the task | Guide and entry point |
+| --- | --- |
+| Match a reference image or build a high-fidelity environment | [Visual quality](references/visual-quality.md) — inspect actual renders and iterate at a fixed viewpoint |
+| Share dimensions across builders, sample presets or change render quality | [Scene architecture](references/scene-architecture.md) — `scripts/mujoco_scene_config.py` |
+| Verify local assets and package dependencies offline | [Asset verification](references/visuals.md#verify-offline-assets) — `scripts/mujoco_asset_verify.py` |
+| Demonstrate transport, contact, containment, clearance or mechanism behavior | [Physical validation](references/physical-validation.md) — `scripts/mujoco_acceptance.py` |
+| Check named camera calibration and sensor observations | [Camera system](references/camera-system.md) — `scripts/mujoco_camera_check.py` |
+| Capture a run, reproduce a failure or make a video | [Simulation replay](references/simulation-replay.md) — `scripts/mujoco_record.py`, `scripts/mujoco_replay.py` |
+| Render a pose or trajectory through calibrated Blender cameras | [Blender rendering](references/blender-rendering.md) — `scripts/mujoco_blender_sync.py` |
+
 For combined tasks:
 
-1. Establish the scene and training contract, then build and validate the model.
-2. Use Robot Control for interactive operation, or a synchronous headless runtime for learning and reproducibility checks. A viewer is optional for training.
-3. Report the highest readiness level actually demonstrated; a compilable scene is not a validated learning environment.
+1. Use the requested upstream robot model. Establish units, task boundaries, interfaces and a reproducible reset. Test support, motion and contacts before adding visual detail.
+2. Keep MuJoCo authoritative for physics. Use Robot Control for interaction and a synchronous headless runtime for repeatable trials. Drive offline renderers from the same state and camera. Keep simulation truth separate from policy inputs.
+3. Repeat task checks after visual changes. Report measured results, failed checks, visual approximations and the highest readiness level actually demonstrated.
 
 ## Shared Rules
 
