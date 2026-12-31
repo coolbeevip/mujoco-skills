@@ -79,6 +79,80 @@ class AcceptanceTest(unittest.TestCase):
         self.assertFalse(self.model.flg_surfacevel)
         self.assertFalse(np.any(self.model.geom_surfacevel))
 
+    def test_hold_and_refinements_keep_duration_and_inputs(self):
+        plan = transport_plan()
+        plan["timestep_divisors"] = [2, 4]
+        plan["stages"].append({
+            "name": "settled", "steps": 50,
+            "hold": {"stock": {
+                "max_span_m": .0001, "max_rms_speed_m_s": .001,
+                "contact_fraction": {"belt": 1},
+            }},
+        })
+        report = validate(self.model, plan, "ready")
+        self.assertTrue(report["ok"], report)
+        for divisor, result in zip([1, 2, 4], [report, *report["refinements"]]):
+            self.assertEqual(result["timestep_s"], .002 / divisor)
+            self.assertEqual(result["trials"][0], result["trials"][1])
+            stage = result["trials"][0][-1]
+            self.assertAlmostEqual(stage["end_s"], 1.3)
+            probe = stage["checks"][0]
+            self.assertEqual(probe["samples"], 50 * divisor + 1)
+            self.assertEqual(probe["contacts"]["belt"]["fraction"], 1)
+        self.assertEqual(self.model.opt.timestep, .002)
+        self.assertEqual(plan["stages"][-1]["steps"], 50)
+
+    def test_hold_detects_motion_despite_matching_endpoints(self):
+        model = mj.MjModel.from_xml_string("""
+        <mujoco>
+          <option timestep=".002" gravity="0 0 0" integrator="RK4"/>
+          <worldbody>
+            <body name="slider">
+              <joint type="slide" axis="1 0 0" stiffness="100"/>
+              <geom size=".01" mass="1"/>
+            </body>
+          </worldbody>
+          <keyframe><key name="start" qpos=".01"/></keyframe>
+        </mujoco>""")
+        stage = {
+            "name": "period", "steps": 314, "dx": {"slider": [-1e-6, 1e-6]},
+            "hold": {"slider": {"max_span_m": .001, "max_rms_speed_m_s": .01}},
+        }
+        report = validate(model, {"stages": [stage]}, "start")
+        endpoint, hold = report["trials"][0][0]["checks"]
+        self.assertTrue(endpoint["ok"])
+        self.assertFalse(report["ok"])
+        self.assertAlmostEqual(hold["span_xyz_m"][0], .02, places=6)
+        self.assertAlmostEqual(hold["rms_speed_m_s"], .1 / np.sqrt(2), places=3)
+        self.assertIsNone(mj.get_mjcb_control())
+
+    def test_hold_needs_the_requested_contact(self):
+        spec = {"max_span_m": 1, "max_rms_speed_m_s": 1, "contact_fraction": {"panel": .9}}
+        stage = {"name": "missing", "steps": 10, "hold": {"stock": spec}}
+        result = validate(self.model, {"stages": [stage]})
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["trials"][0][0]["checks"][0]["contacts"]["panel"]["fraction"], 0)
+        for field, value in (("contact_fraction", {"belt": 1.1}), ("max_span_m", -1),
+                             ("max_rms_speed_m_s", float("nan"))):
+            stage["hold"]["stock"] = {**spec, field: value}
+            with self.assertRaises(ValueError):
+                validate(self.model, {"stages": [stage]})
+
+    def test_refinement_failure_fails_plan(self):
+        model = mj.MjModel.from_xml_string("""
+        <mujoco><option timestep=".002"/><worldbody>
+          <body name="ball"><freejoint/><geom size=".01"/></body>
+        </worldbody></mujoco>""")
+        plan = {"stages": [{"name": "fall", "steps": 1, "dz": {"ball": [-4e-5, -3.8e-5]}}],
+                "timestep_divisors": [2]}
+        report = validate(model, plan)
+        self.assertTrue(report["nominal_ok"])
+        self.assertFalse(report["refinements"][0]["ok"])
+        self.assertFalse(report["ok"])
+        for bad in (2, [1], [2, 2], [2.5], [True]):
+            with self.assertRaises(ValueError):
+                validate(model, dict(plan, timestep_divisors=bad))
+
     def test_calibration_target_does_not_require_a_gripper(self):
         for name, expected in (("camera_cabinet", False), ("pick_station", True), ("ur5", True)):
             model = mj.MjModel.from_xml_string(f"""

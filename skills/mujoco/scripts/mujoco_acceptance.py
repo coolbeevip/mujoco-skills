@@ -50,6 +50,7 @@ def configure(m, d, stage):
             "avoid",
             "contact",
             "inside",
+            "hold",
         ),
     )
     if type(stage["steps"]) is not int or stage["steps"] < 1:
@@ -90,6 +91,64 @@ def active_pairs(d):
     # Exclude inactive gaps, margin-only proximity and contacts outside the solver.
     mask = (d.contact.efc_address >= 0) & (d.contact.dist <= 0)
     return {(min(a, b), max(a, b)) for a, b in d.contact.geom[mask] if a >= 0 and b >= 0}
+
+
+class HoldProbe:
+    """Measure body-origin motion and contact continuity over a settled stage."""
+
+    def __init__(self, m, name, spec):
+        fields(spec, ("max_span_m", "max_rms_speed_m_s", "contact_fraction"))
+        self.name = name
+        self.body = m.body(name).id
+        self.span_limit = number(spec["max_span_m"])
+        self.speed_limit = number(spec["max_rms_speed_m_s"])
+        if min(self.span_limit, self.speed_limit) < 0:
+            raise ValueError("Hold tolerances must be nonnegative")
+        self.targets = {}
+        for geom, fraction in named_map(spec, "contact_fraction"):
+            target = m.geom(geom).id
+            if m.geom_bodyid[target] == self.body or not 0 <= number(fraction) <= 1:
+                raise ValueError("Hold contacts need an external geom and a fraction in [0, 1]")
+            self.targets[target] = (geom, fraction)
+        self.hits = dict.fromkeys(self.targets, 0)
+        self.lo = np.full(3, np.inf)
+        self.hi = -self.lo
+        self.squares = np.zeros(3)
+        self.count = 0
+
+    def sample(self, m, d, pairs):
+        pos = d.xpos[self.body]
+        self.lo = np.minimum(self.lo, pos)
+        self.hi = np.maximum(self.hi, pos)
+        velocity = np.empty(6)
+        mj.mj_objectVelocity(m, d, mj.mjtObj.mjOBJ_XBODY, self.body, velocity, 0)
+        self.squares += velocity[3:] ** 2
+        self.count += 1
+        # A compound workpiece can have several contact points on the same surface.
+        touching = set()
+        for a, b in pairs:
+            if m.geom_bodyid[a] == self.body:
+                touching.add(b)
+            if m.geom_bodyid[b] == self.body:
+                touching.add(a)
+        for target in self.targets.keys() & touching:
+            self.hits[target] += 1
+
+    def result(self):
+        span = self.hi - self.lo
+        rms = np.sqrt(self.squares / self.count)
+        speed = float(np.linalg.norm(rms))
+        contacts = {}
+        ok = bool(span.max() <= self.span_limit and speed <= self.speed_limit)
+        for target, (geom, limit) in self.targets.items():
+            fraction = self.hits[target] / self.count
+            contacts[geom] = dict(fraction=fraction, minimum=limit)
+            ok = ok and fraction >= limit
+        return dict(
+            metric="hold", name=self.name, samples=self.count, span_xyz_m=span.tolist(),
+            max_span_m=self.span_limit, rms_xyz_m_s=rms.tolist(), rms_speed_m_s=speed,
+            max_rms_speed_m_s=self.speed_limit, contacts=contacts, ok=ok,
+        )
 
 
 def clearance(m, d, geom, region):
@@ -161,6 +220,15 @@ def rk4_contacts(m, d, observe, steps):
 def run_stage(m, d, stage, limit):
     configure(m, d, stage)
     probes = contact_probes(m, stage)
+    holds = [HoldProbe(m, name, spec) for name, spec in named_map(stage, "hold")]
+    scratch = mj.MjData(m) if holds else None
+
+    def monitor(data):
+        if holds:
+            pairs = active_pairs(data)
+            for hold in holds:
+                hold.sample(m, data, pairs)
+
     seen = set()
     depth = 0.0
 
@@ -184,14 +252,23 @@ def run_stage(m, d, stage, limit):
     mj.mj_forward(m, d)
     start, start_time = d.xpos.copy(), d.time
     sample(0)
+    monitor(d)
     with rk4_contacts(m, d, observe, stage["steps"]):
         for step in range(1, stage["steps"] + 1):
             mj.mj_step(m, d)
             sample(step)
+            if holds and step < stage["steps"]:
+                # mj_step can leave derived poses at a solver substep. Keep extra
+                # forward passes and their warm starts out of the actual rollout.
+                mj.mj_copyData(scratch, m, d)
+                mj.mj_forward(m, scratch)
+                monitor(scratch)
     # The last solver contact can disappear at the integrated endpoint.
     mj.mj_forward(m, d)
     final = sample(stage["steps"])
+    monitor(d)
     checks = list(endpoint_checks(m, d, stage, start))
+    checks.extend(hold.result() for hold in holds)
     for kind, pair, a, b in probes:
         present = (a, b) in (final if kind == "contact" else seen)
         checks.append(
@@ -211,8 +288,29 @@ def run_stage(m, d, stage, limit):
 
 
 def validate(model, plan, key=None):
+    """Repeat the full plan at equal physical durations for each requested timestep."""
+    fields(plan, ("stages", "max_penetration_m", "repeat_atol", "timestep_divisors"))
+    divisors = plan.get("timestep_divisors", [])
+    if not isinstance(divisors, list) or any(type(v) is not int or v < 2 for v in divisors):
+        raise ValueError("timestep_divisors must be a list of integers greater than one")
+    if len(set(divisors)) != len(divisors):
+        raise ValueError("Duplicate timestep divisor")
+    report = run_trials(model, plan, key)
+    if divisors:
+        report["nominal_ok"] = report["ok"]
+        report["refinements"] = []
+        for divisor in divisors:
+            refined = copy.copy(model)
+            refined.opt.timestep /= divisor
+            stages = [dict(s, steps=s["steps"] * divisor) for s in plan["stages"]]
+            result = run_trials(refined, dict(plan, stages=stages), key)
+            report["refinements"].append(result)
+            report["ok"] = report["ok"] and result["ok"]
+    return report
+
+
+def run_trials(model, plan, key):
     """Run the same sequence twice. Neither controls nor surface edits escape a trial."""
-    fields(plan, ("stages", "max_penetration_m", "repeat_atol"))
     stages = plan["stages"]
     if not isinstance(stages, list) or not stages:
         raise ValueError("Provide at least one stage")

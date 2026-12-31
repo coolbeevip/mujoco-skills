@@ -84,12 +84,52 @@ Each stage requires a unique name and positive integer step count. Commands pers
 | `joint` | Hinge or slide name to inclusive endpoint bounds in radians or meters |
 | `dx`, `dy`, `dz` | Body name to inclusive signed world-axis displacement bounds in meters from the start of this stage |
 | `speed` | Body name to inclusive bounds on final body-origin linear speed in m/s |
+| `hold` | Body name to limits on motion throughout the stage and optional minimum contact fractions. See the example below |
 | `touch`, `avoid`, `contact` | Unordered geom pairs required at least once, forbidden throughout, or required at the end, respectively. Counts nonpositive-distance solver contacts, including stage boundaries |
 | `inside` | Box geom name to box site name. All eight corners must fit in the oriented volume at the endpoint. Define the site as the usable interior, including any documented tolerance for contact compression |
 
 Optional `max_penetration_m` bounds the deepest reported contact overlap per stage. Choose it from geometry scale and contact softness. `repeat_atol` defaults to 1e-9 for the maximum absolute difference in stage-end qpos, qvel, activation, controls and time. The command emits JSON and returns nonzero on failure. Use a new report filename for each run.
 
 Contact probes sample solver evaluations and integrated stage endpoints. Fast objects can still pass between samples. Reduce the timestep and repeat when travel per step approaches the thinnest feature. For RK4, run the checker in its own process. It temporarily observes all four force evaluations through MuJoCo's process-wide control callback and fails if a controller already owns that callback or the evaluations are unavailable.
+
+## Powered holds and timestep sensitivity
+
+A workpiece can end at its starting position after hundreds of small bounces. Separate approach and impact from the settled interval. Keep the belt powered against the raised gate during measurement. Follow with release and an independent stopped-belt control. For an accumulating line, also check a quiet window after the next part arrives.
+
+This example assumes a 2 ms step, a local +X belt and a part that reaches the stop within one second. Replace names, times and limits with the scene's own values. Run with `python scripts/mujoco_acceptance.py scene.xml --key ready --plan hold.json --out hold-report.json`.
+
+```json
+{
+  "timestep_divisors": [2, 4],
+  "max_penetration_m": 0.002,
+  "stages": [
+    {
+      "name": "approach",
+      "steps": 500,
+      "surfacevel": {"belt": [0.1, 0, 0]},
+      "dx": {"stock": [0.02, 0.09]},
+      "touch": [["part", "stop"]]
+    },
+    {
+      "name": "blocked",
+      "steps": 500,
+      "hold": {
+        "stock": {
+          "max_span_m": 0.0001,
+          "max_rms_speed_m_s": 0.001,
+          "contact_fraction": {"belt": 0.99, "stop": 0.99}
+        }
+      }
+    }
+  ]
+}
+```
+
+The probe samples the start and every integrated step, once per timestamp. `max_span_m` bounds each world-axis peak-to-peak displacement of the body origin. `max_rms_speed_m_s` bounds the root mean square of its linear speed. Review `span_xyz_m` and `rms_xyz_m_s` for lateral drift and vertical bounce. A contact fraction counts samples where any geom directly on that body has an active, nonpositive-distance contact with the named external geom. Multiple contact points count once. Check rotation, forces or articulated child bodies separately when relevant.
+
+Each optional divisor reruns the entire plan twice from reset with a smaller timestep and proportionally more steps. Compare `trials` and `refinements` over identical physical windows. All runs must satisfy the bounds. Repeatability at one step size and passing several tolerances alone cannot establish convergence. Examine whether the measured motion approaches a consistent value, including timing of impact and release. For feedback control, replay commands at the same physical rate in the scene runtime.
+
+If motion changes markedly under refinement, investigate contact geometry, effective friction after priority and mixing, impedance, damping and solver settings. Change one factor at a time. Retest penetration, free transport at multiple speeds, coast, gate contact and discharge. Keep genuine impact transients. Avoid pose resets, hidden constraints, disabling the drive or tuning away all vibration. Use physical measurements to justify material coefficients or claims of real vibration.
 
 ## Choose evidence by task
 

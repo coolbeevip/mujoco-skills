@@ -42,6 +42,8 @@ Restart Codex in your project and try a prompt below.
 
 > Use `$mujoco` to build a precision parts factory with the official Stanford TidyBot MJCF from MuJoCo Menagerie. Model two conveyors and a CNC machine in Blender, verify that parts stop at the gates in MuJoCo, and replay the same scene from the base and wrist cameras.
 
+To [check for vibration at a stop](skills/mujoco/references/physical-validation.md#powered-holds-and-timestep-sensitivity), keep the belt running and measure workpiece motion and contact at every physics step. Repeat at finer timesteps and verify that the part moves again when the gate opens.
+
 ### [MicroDuck Garden House](https://github.com/coolbeevip/mujoco-microduck-garden-house)
 
 [![MicroDuck faces a yellow ball beside the sunlit glass courtyard and Japanese maple](https://raw.githubusercontent.com/coolbeevip/mujoco-microduck-garden-house/main/renders/gallery.png)](https://github.com/coolbeevip/mujoco-microduck-garden-house)
