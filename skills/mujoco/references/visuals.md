@@ -50,9 +50,14 @@ Work in metres with Z up and Unit Scale 1. Save a separate source .blend. Use an
 | `solid` | Evaluated OBJ visual and a separate oriented bounding box for collision |
 | `visual` | Visual only, with zero density and disabled contacts |
 | `box` | Box collision only, hidden in group 3 |
+| `sphere` | Group 3 collision sphere with three equal diameters |
+| `cylinder` | Group 3 collision cylinder along local Z with equal X/Y diameters |
+| `capsule` | Group 3 collision capsule along local Z with equal X/Y diameters and taller Z extent |
 | unset | Ignored, useful for guides or robot reference geometry |
 
-Use separate box proxies for openings, shelves and concave shapes. A single bounds box would block free space. Export samples the current frame and active view layer. It preserves mesh UVs and viewport color. Bake complex materials to maps before reuse. Lights, animation, rigs, instances and arbitrary shader graphs do not transfer to MJCF.
+For collision-only roles, fit a separate guide mesh to the intended outer dimensions in local axes. Rotate the object to aim its axis. The exporter uses evaluated bounds including scale. Capsule height includes both end caps. Pair these guides with a `visual` mesh. A `solid` already supplies a box.
+
+Use separate proxies for openings, shelves and concave shapes. A single bounds box would block free space. Export samples the current frame and active view layer. It preserves mesh UVs and viewport color. Bake complex materials to maps before reuse. Lights, animation, rigs, instances and arbitrary shader graphs do not transfer to MJCF.
 
 ```bash
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 /tmp/cell/stage.blend --python scripts/blender_to_mjcf.py -- --out-dir /tmp/cell/environment

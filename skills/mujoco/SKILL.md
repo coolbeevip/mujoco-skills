@@ -23,8 +23,8 @@ Choose the relevant guides. A simple inspection or viewer request needs only its
 | Match a reference image or build a high-fidelity environment | [Visual quality](references/visual-quality.md) — inspect actual renders and iterate at a fixed viewpoint |
 | Share dimensions across builders, sample presets or change render quality | [Scene architecture](references/scene-architecture.md) — `scripts/mujoco_scene_config.py` |
 | Verify local assets and package dependencies offline | [Asset verification](references/visuals.md#verify-offline-assets) — `scripts/mujoco_asset_verify.py` |
-| Demonstrate transport, contact, containment, clearance or mechanism behavior | [Physical validation](references/physical-validation.md) — `scripts/mujoco_acceptance.py` |
-| Check named camera calibration and sensor observations | [Camera system](references/camera-system.md) — `scripts/mujoco_camera_check.py` |
+| Check idle stability, transport, contact, containment, clearance or mechanisms | [Physical validation](references/physical-validation.md) — `scripts/mujoco_scene_check.py`, `scripts/mujoco_acceptance.py` |
+| Schedule sensor observations or check named camera calibration | [Camera system](references/camera-system.md) — `scripts/mujoco_sensor_scheduler.py`, `scripts/mujoco_camera_check.py` |
 | Capture a run, reproduce a failure or make a video | [Simulation replay](references/simulation-replay.md) — `scripts/mujoco_record.py`, `scripts/mujoco_replay.py` |
 | Render a pose or trajectory through calibrated Blender cameras | [Blender rendering](references/blender-rendering.md) — `scripts/mujoco_blender_sync.py` |
 
@@ -36,6 +36,8 @@ For combined tasks:
 
 ## Shared Rules
 
+- For new or materially changed scenes, separate detailed visuals from task-accurate collision proxies. Run the [idle check](references/physical-validation.md#idle-stability) with `--audit-collisions` at the intended reset. Record settling, drift, expected motion and unresolved contact risks. Keep simple previews lightweight.
+- For pixel observations, schedule each camera on simulation time at its consumer rate. For recorded episodes, capture the actual reset seed, sampled parameters and initial integration state before stepping. Keep state-only runs headless.
 - Do not invent MuJoCo tags, attribute names, or default behaviors. If syntax is uncertain, use official docs and existing models in the current workspace as the source of truth.
 - Clarify missing choices that change robot identity, task objective, control semantics, or physical boundaries. Use stated, reversible defaults for layout details and presentation; do not block scene preparation on a future RL algorithm or framework choice.
 - New robot scenes should preserve real degrees of freedom, meaningful collisions, stable named interfaces, and reproducible initialization. Do not add hidden balance aids, object attachment, or scripted success to make a training scene appear functional. Respect an explicit preview-only request and label its limitations.

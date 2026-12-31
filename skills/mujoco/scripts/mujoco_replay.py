@@ -33,6 +33,13 @@ def verify(stream, expected):
     return count
 
 
+def read_episode(model, path, *, scene):
+    """Read verified reset metadata. Older v1 recordings may lack this field."""
+    with Path(path).expanduser().open("rb") as stream:
+        verify(stream, header(scene, model))
+        return json.loads(stream.readline()).get("episode")
+
+
 def apply_equipment(model, base, changes, enabled):
     if type(enabled) is not bool or not isinstance(changes, dict) or changes.keys() - base.keys():
         raise ValueError("Invalid equipment fields")
@@ -167,6 +174,7 @@ def main():
     parser.add_argument("scene")
     parser.add_argument("recording", type=Path)
     parser.add_argument("--frame", type=int)
+    parser.add_argument("--episode", action="store_true", help="Print verified episode metadata only")
     parser.add_argument("--video", type=Path, help="New MP4 path for uniformly spaced samples")
     parser.add_argument("--camera")
     parser.add_argument("--width", type=int, default=960)
@@ -176,6 +184,11 @@ def main():
         parser.error("Use --video and --camera together without --frame")
     scene = resolve_scene_path(args.scene)
     model = mj.MjModel.from_xml_path(str(scene))
+    if args.episode:
+        if args.frame is not None or args.video:
+            parser.error("Use --episode alone without --video or --frame")
+        print(json.dumps(read_episode(model, args.recording, scene=scene), indent=2))
+        return
     data = mj.MjData(model)
     sequence = frames(model, data, args.recording, scene=scene, frame=args.frame)
     if args.video:

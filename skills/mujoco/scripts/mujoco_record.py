@@ -37,10 +37,26 @@ def baseline(scene):
     return {name: getattr(original, name).copy() for name in EQUIPMENT}
 
 
+def episode_metadata(seed=None, keyframe=None, metadata=None):
+    """Snapshot reset provenance without seeding or modifying the simulation."""
+    if isinstance(seed, np.integer):
+        seed = int(seed)
+    if seed is not None and (type(seed) is not int or seed < 0):
+        raise ValueError("Use a nonnegative episode seed or None")
+    if keyframe is not None and (not isinstance(keyframe, str) or not keyframe.strip()):
+        raise ValueError("Expected a keyframe name or None")
+    if metadata is None:
+        metadata = {}
+    if not isinstance(metadata, dict) or metadata.keys() & {"seed", "keyframe"}:
+        raise ValueError("Use a JSON object and pass seed and keyframe separately")
+    return json.loads(json.dumps(dict(metadata, seed=seed, keyframe=keyframe), allow_nan=False))
+
+
 class Recorder:
     """Use as a context manager inside a synchronous scene controller."""
 
-    def __init__(self, scene, model, path):
+    def __init__(self, scene, model, path, *, seed=None, keyframe=None, metadata=None):
+        self.episode = episode_metadata(seed, keyframe, metadata)
         self.path = Path(path).expanduser()
         self.model = model
         self.meta = header(scene, model)
@@ -76,14 +92,16 @@ class Recorder:
             ids = np.flatnonzero(diff if diff.ndim == 1 else diff.any(axis=1))
             if ids.size:
                 changes[name] = [ids.tolist(), values[ids].tolist()]
-        self._write(
-            dict(
-                time_s=data.time,
-                state=self.state.tolist(),
-                changes=changes,
-                surfacevel=bool(self.model.flg_surfacevel),
-            )
+        frame = dict(
+            time_s=data.time,
+            state=self.state.tolist(),
+            changes=changes,
+            surfacevel=bool(self.model.flg_surfacevel),
         )
+        if not self.count:
+            # The strict v1 header stays unchanged. Older readers ignore extra frame fields.
+            frame["episode"] = self.episode
+        self._write(frame)
         self.last = data.time
         self.count += 1
 
@@ -106,6 +124,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scene")
     parser.add_argument("--key")
+    parser.add_argument(
+        "--seed", type=int, help="Record the seed used by the caller (no reseeding)"
+    )
+    parser.add_argument(
+        "--metadata", type=Path, help="JSON object with sampled parameters and provenance"
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--steps", type=int, default=500)
     mode.add_argument("--plan", type=Path, help="Apply acceptance plan commands only")
@@ -122,7 +146,11 @@ def main():
     if not stages or args.stride <= 0:
         parser.error("Provide nonempty stages and a positive stride")
     step = 0
-    with Recorder(scene, model, args.out) as recorder:
+    metadata = json.loads(args.metadata.read_text()) if args.metadata else {}
+    keyframe = (model.key(key).name or str(key)) if key is not None else None
+    with Recorder(
+        scene, model, args.out, seed=args.seed, keyframe=keyframe, metadata=metadata
+    ) as recorder:
         for stage in stages:
             configure(model, data, stage)
             for _ in range(stage["steps"]):

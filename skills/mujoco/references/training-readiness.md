@@ -34,6 +34,8 @@ For a scene intended for *future* training, deliver the foundation and identify 
 
 ### Foundation smoke check
 
+Run the [idle and collision audit](physical-validation.md#idle-stability) at the nominal reset. Record peak excursion during settling, subsequent drift, support requirements, intentional motion and contact geometry exceptions. Extend the duration for slow mechanisms or unstable floating bases.
+
 Ship a small scene-specific headless check (or extend existing project checks) even when a full RL environment is deferred. It should load the scene from its own resolved path, resolve the contract's named interfaces, apply the declared initializer, call forward computation, and check finite state and initial support/clearance. Advance a fixed recorded number of steps using declared baseline controls and bounded per-channel probes appropriate to the robot. Reload/reset and repeat the same control sequence, comparing state within a recorded tolerance. Do not require a balance policy or a successful task rollout merely to establish this foundation level.
 
 Run the check from outside the scene directory to verify asset portability. Fail on unresolved names, invalid initialization, non-finite dynamics, or non-reproducible nominal stepping; report task-specific expected motion separately. Record the command, versions, number of steps, tolerances, and results in the contract. This establishes a reusable simulation foundation; randomized reset, reward logic, and environment isolation remain later gates until implemented.
@@ -69,6 +71,7 @@ Do not freeze a policy observation/action API merely to make JSON complete. Expl
 - Expose synchronous reset and step operations. An action advances exactly the configured number of physics substeps; all channels are validated before changing controls. Reject wrong shapes and non-finite values. State whether finite out-of-range actions are clipped or rejected.
 - Distinguish physics timestep from policy timestep: `control_dt = physics_dt * frame_skip`. Specify whether targets are held or interpolated and whether a feedback controller updates every physics step. Scale time-dependent reward/cost terms consistently when changing rates.
 - Rendering is optional and must not advance simulation or consume the physics/randomization RNG. State-based headless operation must not initialize a graphics context. Pixel policies may require an offscreen backend; validate it separately.
+- Declare camera rates, channels, sampling phase and frame age in the observation contract. Use the [camera scheduler](camera-system.md#schedule-live-observations) or equivalent. Test sample counts and physics equivalence with rendering disabled.
 - Keep mutable model parameters private when randomizing mass, friction, or geometry. Separate `MjData` objects alone do not isolate mutations of a shared `MjModel`. Avoid global RNG and global controller state; callbacks, if used, must not couple environments.
 
 ### Seeded reset
@@ -79,6 +82,7 @@ Do not freeze a policy observation/action API merely to make JSON complete. Expl
 4. Apply the selected keyframe/initializer and sample bounded feasible starts. Normalize randomized quaternions. Preserve mass/inertia consistency and check joint limits, support, and task-specific collision constraints. Use bounded rejection sampling with a diagnostic on exhaustion.
 5. Run forward computation before reading poses, contacts, or sensors. If settling is needed, use a fixed number of steps and a declared baseline controller; define the episode clock after settling.
 6. Return observations and reproducibility metadata, including sampled parameters. Repeated equal seeds and actions should reproduce behavior within documented tolerance on the same software/backend configuration.
+7. For every [recorded episode](simulation-replay.md), bind the seed and sampled parameters to frame zero before stepping. Save RNG state when a stream continues across resets. Test reset reproducibility and continuation from the initial state separately.
 
 ### Observations, rewards, and episode boundaries
 

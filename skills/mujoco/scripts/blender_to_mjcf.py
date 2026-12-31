@@ -1,13 +1,11 @@
-"""Export explicitly marked static Blender meshes and box proxies to a MuJoCo include."""
+"""Export explicitly marked static Blender meshes and primitive collision proxies."""
 
 import argparse
+import math
 from pathlib import Path
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
-
-import bpy
-from mathutils import Vector
 
 
 def numbers(values):
@@ -15,6 +13,8 @@ def numbers(values):
 
 
 def write_obj(path, mesh, scale):
+    from mathutils import Vector
+
     mesh.calc_loop_triangles()
     uv = mesh.uv_layers.active
     with path.open("x") as out:
@@ -37,22 +37,42 @@ def write_obj(path, mesh, scale):
             )
 
 
+def proxy_size(kind, half, name):
+    """Interpret evaluated local bounds as outer dimensions, with local Z axial."""
+    x, y, z = half
+    if kind == "box":
+        return half
+    if not math.isclose(x, y, rel_tol=1e-5):
+        raise ValueError(f"Use equal local X/Y diameters for {name}")
+    if kind == "sphere":
+        if not math.isclose(x, z, rel_tol=1e-5):
+            raise ValueError(f"Use equal diameters for {name}")
+        return (x,)
+    if kind == "capsule":
+        if z <= x:
+            raise ValueError(f"Capsule {name} needs total height above its diameter")
+        return x, z - x
+    return x, z
+
+
 def export(directory):
+    import bpy
+    from mathutils import Vector
+
     scene = bpy.context.scene
     if scene.unit_settings.scale_length != 1:
         raise ValueError("Use metre units (Unit Scale 1).")
     objects = [o for o in bpy.context.view_layer.objects if "mj_role" in o]
+    roles = ("solid", "visual", "box", "sphere", "capsule", "cylinder")
     if not objects:
-        raise ValueError(
-            "Mark static mesh objects with mj_role = solid, visual or box."
-        )
+        raise ValueError(f"Mark static mesh objects with mj_role in {roles}")
     xml = ET.Element("mujoco", model="environment")
     assets = ET.SubElement(xml, "asset")
     world = ET.SubElement(xml, "worldbody")
     deps = bpy.context.evaluated_depsgraph_get()
     for i, source in enumerate(objects):
         role = source["mj_role"]
-        if source.type != "MESH" or role not in {"solid", "visual", "box"}:
+        if source.type != "MESH" or role not in roles:
             raise ValueError(f"Invalid static mesh or mj_role on {source.name}")
         obj = source.evaluated_get(deps)
         pos, rot, scale = obj.matrix_world.decompose()
@@ -64,16 +84,14 @@ def export(directory):
         half = (hi - lo) / 2
         if min(half) <= 0:
             raise ValueError(f"Give {source.name} nonzero thickness on all axes.")
-        if role != "box":
+        if role in ("solid", "visual"):
             if len(mesh.materials) > 1:
                 raise ValueError(f"Split {source.name} by material before exporting.")
             name = f"env_mesh_{i}"
             filename = f"{name}.obj"
             write_obj(directory / filename, mesh, scale)
             ET.SubElement(assets, "mesh", name=name, file=filename)
-            rgba = (
-                obj.active_material.diffuse_color if obj.active_material else obj.color
-            )
+            rgba = obj.active_material.diffuse_color if obj.active_material else obj.color
             ET.SubElement(
                 world,
                 "geom",
@@ -89,15 +107,16 @@ def export(directory):
                 density="0",
             )
         if role != "visual":
+            kind = "box" if role == "solid" else role
             center = pos + rot @ ((lo + hi) / 2)
             ET.SubElement(
                 world,
                 "geom",
                 name=source.name + "_collision",
-                type="box",
+                type=kind,
                 pos=numbers(center),
                 quat=numbers(rot),
-                size=numbers(half),
+                size=numbers(proxy_size(kind, half, source.name)),
                 group="3",
             )
     ET.indent(xml)

@@ -13,6 +13,35 @@ python scripts/mujoco_acceptance.py /path/to/scene.xml --key ready --steps 30000
 
 The second command runs twice with fresh model copies and data, using the keyframe controls or reset defaults. It checks finite state, MuJoCo warnings and reproducible endpoints. Penetration is measured in meters. A passive pass establishes numerical behavior only. An unsupported part can fall reproducibly. Add assertions for the intended task.
 
+## Idle stability
+
+Run at the task initializer with the declared reset controls held constant. Start with one second for settling and five seconds for monitoring. Extend to 30–60 seconds for slow drift or delayed falls. Run scene-specific feedback controllers separately when needed.
+
+```bash
+python scripts/mujoco_scene_check.py scene.xml --key ready --audit-collisions \
+  --settle-seconds 1 --idle-seconds 5 --report idle.json
+```
+
+The report includes the scene, key, timestep, issues, mesh inventory and per-joint measurements. Mesh candidates include nonzero masks and explicit contact pairs. Review their roles and justify precision meshes. Check noncontact geoms flagged for possible inertia contributions against the intended mass distribution. This inventory cannot establish which pairs actually collide or whether a proxy preserves a doorway. Probe task geometry separately.
+
+Idle mode replaces the short `--steps` endpoint drift and humanoid standing heuristics. Initial penetration and layout checks still run. The legacy drop, XY and tilt thresholds apply only to the short mode. Idle mode checks every joint in its own coordinates. Free joints contribute both translation and rotation. Hinge and slide motion is measured in joint coordinates. Quaternion differences use the shortest rotation. The report gives maximum displacement from reset (including settling), maximum drift from the settled pose and peak speed in m/s or degrees/s. A child can move with its parent even with zero local drift.
+
+Default peak limits are 0.05 m and 25 degrees. Drift limits are 0.005 m and 2 degrees. Adjust to measured task tolerances with `--idle-config idle-config.json`. Example for a scene with a door, a free robot and a supported payload:
+
+```json
+{
+  "limits": {"drift_m": 0.001},
+  "joints": {
+    "door_hinge": {"peak_deg": 3, "drift_deg": 0.5},
+    "robot_base": {"expected_motion": "Uncontrolled floating base during passive test"}
+  },
+  "support": [["payload_bottom", "table_top"]],
+  "max_penetration_m": 0.002
+}
+```
+
+Support pairs require a nonpositive contact distance at each sampled evaluation after settling. Use persistent pairs only. Penetration covers settling too. Contacts are sampled from each step and the final forward pass. Use the acceptance workflow below for intermediate solver probes. Expected motion keeps measurements visible and exempts only that joint's motion limits. It never exempts numerical failures or support checks. Document any unsupported robot and test standing separately before claiming balance.
+
 ## Exercise named equipment
 
 Write a project-local JSON plan and supply `--plan /path/to/acceptance.json` in place of `--steps`. Compare the stage durations to actual physical travel and allow settling time. The following plan fits a horizontal +X belt at 2 ms with a free box and a position-controlled door. Replace the names and bounds with those from the model. The limits here are examples.

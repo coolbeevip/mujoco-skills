@@ -5,6 +5,31 @@ a field of view and a target that can be checked in its image. For a mobile mani
 include a fixed overview, a base view for navigation and a wrist view for grasping.
 Verify the wrist at both approach and contact. Keep presentation cameras separate.
 
+## Schedule live observations
+
+Set each sensor rate from the policy or perception pipeline. Keep physics, control, camera and video clocks independent. At a 2 ms physics step, a 20 Hz camera needs one image per 25 steps. Use a persistent scheduler per environment with the skill's `scripts` directory on the import path. Start after reset, before the first action.
+
+```python
+from mujoco_sensor_scheduler import CameraScheduler
+
+cameras = {
+    "base": {"fps": 20, "rgb": True, "depth": True},
+    "wrist": {"fps": 10},
+}
+with CameraScheduler(model, cameras, width=640, height=480) as sensors:
+    for step in range(500):
+        fresh = sensors.sample(data)
+        if "base" in fresh:
+            frame = fresh["base"]
+            consume(frame["time_s"], frame["rgb"], frame["depth_m"])
+        # Apply controls at their own rate using sensors.latest as needed.
+        mujoco.mj_step(model, data)
+```
+
+Call `sample` at every physics tick. Only due cameras render. The first call anchors all clocks and returns all views. Sampling uses current simulation time, skips missed deadlines and never steps physics. Nonintegral periods round up to the next tick without cumulative drift. `latest` holds timestamped frames by camera name. Treat cached arrays as read-only. Log observation age and model latency explicitly. Call `sensors.reset()` on each new episode, even when the reset time is unchanged. Recreate the scheduler when replacing the model.
+
+Pass an empty mapping for state-only runs to avoid creating a renderer. RGB defaults on. Enable `depth` and `segmentation` only when needed. Segmentation returns privileged `geom` and `body` arrays. Use the same visible groups as calibration (default 0–2). Verify actual timestamps and counts, then compare identical action sequences with and without rendering. Use [offline replay](simulation-replay.md) for presentation video.
+
 ## Capture one synchronized state
 
 Run from the skill directory with MuJoCo 4, NumPy and a working offscreen OpenGL

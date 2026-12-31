@@ -42,8 +42,8 @@ Restart Codex in your project and try a prompt below.
 
 > Use `$mujoco` to build a precision parts factory with the official Stanford TidyBot MJCF from MuJoCo Menagerie. Model two conveyors and a CNC machine in Blender, verify that parts stop at the gates in MuJoCo, and replay the same scene from the base and wrist cameras.
 
-### [MicroDuck Garden House](https://github.com/coolbeevip/microduck-garden-house)
+### [MicroDuck Garden House](https://github.com/coolbeevip/mujoco-microduck-garden-house)
 
-[![MicroDuck faces a yellow ball beside the sunlit glass courtyard and Japanese maple](https://raw.githubusercontent.com/coolbeevip/microduck-garden-house/main/renders/gallery.png)](https://github.com/coolbeevip/microduck-garden-house)
+[![MicroDuck faces a yellow ball beside the sunlit glass courtyard and Japanese maple](https://raw.githubusercontent.com/coolbeevip/mujoco-microduck-garden-house/main/renders/gallery.png)](https://github.com/coolbeevip/mujoco-microduck-garden-house)
 
 > Use `$mujoco` to build a 13 × 12 m home around a glass courtyard with the Pollen Robotics MicroDuck. Inspect the same maple from four corners at robot height, check six moving doors and a 1.25 m circulation loop, and compare MuJoCo camera observations with Blender renders.

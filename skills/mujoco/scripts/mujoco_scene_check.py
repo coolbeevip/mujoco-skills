@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import re
 import sys
@@ -149,28 +150,34 @@ def parse_args() -> argparse.Namespace:
         )
     )
     parser.add_argument("scene", help="Path to the MuJoCo XML scene file.")
-    parser.add_argument(
+    duration = parser.add_mutually_exclusive_group()
+    duration.add_argument(
         "--steps",
         type=int,
         default=300,
         help="Number of passive simulation steps to run. Default: 300.",
     )
+    duration.add_argument("--idle-seconds", type=float, help="Monitor all joints after settling")
+    parser.add_argument("--settle-seconds", type=float, help="Additional settling time (default 1)")
+    parser.add_argument("--idle-config", type=Path, help="JSON limits and required support pairs")
+    parser.add_argument("--audit-collisions", action="store_true", help="List collision mesh candidates")
+    parser.add_argument("--report", type=Path, help="New JSON report with metrics and mesh inventory")
     parser.add_argument(
         "--drop-threshold",
         type=float,
-        default=0.05,
+        default=None,
         help="Free-body z drop in meters that counts as an error. Default: 0.05.",
     )
     parser.add_argument(
         "--xy-threshold",
         type=float,
-        default=0.10,
+        default=None,
         help="Free-body horizontal drift in meters that counts as an error. Default: 0.10.",
     )
     parser.add_argument(
         "--tilt-threshold-deg",
         type=float,
-        default=25.0,
+        default=None,
         help="Free-body orientation change that counts as an error. Default: 25.",
     )
     parser.add_argument(
@@ -209,7 +216,16 @@ def parse_args() -> argparse.Namespace:
             "Use this for ready/presentation poses."
         ),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.idle_seconds is None and (args.idle_config or args.settle_seconds is not None):
+        parser.error("Use --idle-config and --settle-seconds with --idle-seconds")
+    if args.idle_seconds is not None and any(
+        value is not None for value in (args.drop_threshold, args.xy_threshold, args.tilt_threshold_deg)
+    ):
+        parser.error("Use --idle-config for idle motion limits instead of endpoint thresholds")
+    if args.steps < 0:
+        parser.error("Steps must be nonnegative")
+    return args
 
 
 def resolve_scene_path(scene: str) -> Path:
@@ -440,7 +456,7 @@ def check_passive_drift(
                 severity="error",
                 code="PASSIVE_FREE_BODY_DRIFT",
                 message=(
-                    f"Free body {snapshot.name} changed too much under zero control: "
+                    f"Free body {snapshot.name} changed too much under reset controls: "
                     + ", ".join(messages)
                     + ". Check support height, freejoint use, contacts, inertia, and initial pose."
                 ),
@@ -576,9 +592,13 @@ def scene_has_manipulation_semantics(mujoco: object, model: object) -> bool:
     words = set(re.findall(r"[a-z]+", names))
     if words.intersection(MANIPULATION_TOKENS):
         return True
-    # A calibration cube or a control cabinet alone implies no grasping task.
+    # Fixed props such as sofa.arm and shower.arm can share a room with toy blocks.
+    articulated_arm = any(
+        model.body_jntnum[i] and "arm" in body_name(mujoco, model, i).lower()
+        for i in range(1, model.nbody)
+    )
     return bool(words.intersection({"bin", "cube", "block"})) and (
-        contains_any(names, FIXED_ARM_TOKENS)
+        articulated_arm or contains_any(names, (t for t in FIXED_ARM_TOKENS if t != "arm"))
         or ("bin" in words and bool(words.intersection({"cube", "block"})))
     )
 
@@ -894,6 +914,47 @@ def check_free_robot_roots(mujoco: object, model: object) -> list[Issue]:
     return issues
 
 
+def collision_inventory(mujoco, model, spec):
+    """Include explicit contact pairs even when both geom masks are zero."""
+    paired = set(model.pair_geom1) | set(model.pair_geom2)
+    meshes = np.flatnonzero(model.geom_type == mujoco.mjtGeom.mjGEOM_MESH)
+    candidates = []
+    for i in meshes:
+        if not (model.geom_contype[i] or model.geom_conaffinity[i] or i in paired):
+            continue
+        body = model.geom_bodyid[i]
+        candidates.append(
+            dict(
+                geom=geom_name(mujoco, model, i),
+                body=body_name(mujoco, model, body),
+                mesh=model.mesh(model.geom_dataid[i]).name,
+                group=int(model.geom_group[i]),
+                fixed=bool(model.body_weldid[body] == 0),
+                explicit_pair=i in paired,
+            )
+        )
+    # Disabling contact masks does not exclude a geom from inertia inference.
+    review = []
+    mode = spec.compiler.inertiafromgeom
+    modes = mujoco.mjtInertiaFromGeom
+    lo, hi = spec.compiler.inertiagrouprange
+    for geom in spec.geoms:
+        i = geom.id
+        if i < 0 or i in paired or geom.contype or geom.conaffinity:
+            continue
+        body = model.geom_bodyid[i]
+        if not model.body_weldid[body] or not lo <= geom.group <= hi:
+            continue
+        inferred = mode == modes.mjINERTIAFROMGEOM_TRUE or (
+            mode == modes.mjINERTIAFROMGEOM_AUTO and not geom.parent.explicitinertial
+        )
+        if inferred and (geom.density if math.isnan(geom.mass) else geom.mass) > 0:
+            review.append(
+                dict(geom=geom_name(mujoco, model, i), body=body_name(mujoco, model, body))
+            )
+    return dict(mesh_geoms=len(meshes), collision_meshes=candidates, inertia_review=review)
+
+
 def run_passive_steps(mujoco: object, model: object, data: object, steps: int) -> None:
     for _ in range(max(0, steps)):
         mujoco.mj_step(model, data)
@@ -923,7 +984,11 @@ def main() -> int:
         import mujoco
 
         scene_path = resolve_scene_path(args.scene)
-        model = mujoco.MjModel.from_xml_path(str(scene_path))
+        if args.audit_collisions or args.report:
+            spec = mujoco.MjSpec.from_file(str(scene_path))
+            model = spec.compile()
+        else:
+            model = mujoco.MjModel.from_xml_path(str(scene_path))
         data = mujoco.MjData(model)
         key_id = resolve_keyframe_id(mujoco, model, args.key)
         if key_id is not None:
@@ -953,22 +1018,75 @@ def main() -> int:
         issues.extend(check_free_robot_roots(mujoco, model))
         issues.extend(check_sorting_workcell_layout(mujoco, model, data))
 
-        initial = capture_free_body_snapshots(mujoco, model, data)
-        run_passive_steps(mujoco, model, data, args.steps)
-        issues.extend(
-            check_passive_drift(
-                mujoco,
-                model,
-                data,
-                initial=initial,
-                drop_threshold=args.drop_threshold,
-                xy_threshold=args.xy_threshold,
-                tilt_threshold_deg=args.tilt_threshold_deg,
-            )
+        report = dict(
+            scene=str(scene_path),
+            key=args.key,
+            timestep_s=model.opt.timestep,
+            mujoco=mujoco.__version__,
         )
-        issues.extend(check_humanoid_standing_stability(mujoco, model, data, initial))
+        if args.audit_collisions or args.report:
+            report["inventory"] = collision_inventory(mujoco, model, spec)
+            for item in report["inventory"]["inertia_review"]:
+                issues.append(
+                    Issue(
+                        "warning",
+                        "NONCONTACT_INERTIA",
+                        f"{item['body']}/{item['geom']} may contribute to inferred inertia.",
+                    )
+                )
+        if args.audit_collisions:
+            inventory = report["inventory"]
+            meshes = inventory["collision_meshes"]
+            print(f"Collision candidates: {len(meshes)} of {inventory['mesh_geoms']} mesh geoms")
+            for item in meshes:
+                print(
+                    f"  {item['body']}/{item['geom']} mesh={item['mesh']} "
+                    f"group={item['group']} fixed={item['fixed']} pair={item['explicit_pair']}"
+                )
+        if args.idle_seconds is not None:
+            from mujoco_idle import run_idle
 
-        print_report(scene_path, model, args.steps, issues)
+            config = json.loads(args.idle_config.read_text()) if args.idle_config else {}
+            settle = 1.0 if args.settle_seconds is None else args.settle_seconds
+            idle = run_idle(model, data, args.idle_seconds, settle, config)
+            report.update(idle=idle, idle_config=config)
+            steps = idle["steps"]
+            print(
+                f"Idle: {idle['settle_s']:g} s settling + {idle['idle_s']:g} s monitoring, "
+                f"max penetration {idle['max_penetration_m']:.6g} m"
+            )
+            for item in idle["measurements"]:
+                if item["expected_motion"]:
+                    print(
+                        f"  Expected motion {item['joint']} ({item['unit']}): "
+                        f"peak {item['peak']:.6g}, drift {item['drift']:.6g}. "
+                        f"{item['expected_motion']}"
+                    )
+            issues.extend(Issue("error", "IDLE", message) for message in idle["failures"])
+        else:
+            steps = args.steps
+            initial = capture_free_body_snapshots(mujoco, model, data)
+            run_passive_steps(mujoco, model, data, steps)
+            issues.extend(
+                check_passive_drift(
+                    mujoco,
+                    model,
+                    data,
+                    initial=initial,
+                    drop_threshold=0.05 if args.drop_threshold is None else args.drop_threshold,
+                    xy_threshold=0.10 if args.xy_threshold is None else args.xy_threshold,
+                    tilt_threshold_deg=25.0
+                    if args.tilt_threshold_deg is None
+                    else args.tilt_threshold_deg,
+                )
+            )
+            issues.extend(check_humanoid_standing_stability(mujoco, model, data, initial))
+
+        print_report(scene_path, model, steps, issues)
+        if args.report:
+            report.update(steps=steps, issues=[vars(issue) for issue in issues])
+            with args.report.open("x", encoding="utf-8") as output:
+                print(json.dumps(report, indent=2, allow_nan=False), file=output)
         has_errors = any(issue.severity == "error" for issue in issues)
         return 1 if has_errors and not args.warn_only else 0
     except Exception as exc:

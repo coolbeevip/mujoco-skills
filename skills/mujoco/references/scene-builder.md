@@ -107,6 +107,8 @@ Do not deliver a scene only because it compiles. The first frame should look phy
 
 ### Object And Support Placement
 
+- Keep detailed Blender meshes visual-only. Start with simple collision primitives or a small convex assembly. Preserve proven upstream collision meshes and precision contact surfaces. Check support, passages and grasp clearances after simplification. See [static export roles](visuals.md).
+- Review collision candidates and inertia warnings on the compiled model. Visual grouping alone does not disable contact. Set visual-only masks and density to zero, check explicit contact pairs and inherited mass, and verify body mass, center of mass and inertia against the intended values.
 - Place dynamic objects from their physical bottom surface, not from their center by guesswork. For a box geom with half-size `sx sy sz`, the object's center `z` should normally be `support_z + sz + small_clearance`.
 - Do not leave bins, boxes, cubes, cups, or obstacles suspended in midair unless the user explicitly asks for a falling-object or aerial scenario.
 - Fixed scene props such as tables, shelves, bins, and conveyor frames usually should not have `freejoint`.
@@ -156,10 +158,11 @@ Before reporting a newly built or materially modified scene, run the bundled san
 python scripts/mujoco_scene_check.py /absolute/path/to/scene.xml
 ```
 
-If the scene defines a ready, presentation, or task keyframe, check that keyframe explicitly:
+For new or changed scenes, run the [idle and collision check](physical-validation.md#idle-stability) at the actual reset. Replace the key with the task key or omit it for model defaults. Use a fresh report path.
 
 ```bash
-python scripts/mujoco_scene_check.py /absolute/path/to/scene.xml --key ready
+python scripts/mujoco_scene_check.py /absolute/path/to/scene.xml --key ready \
+  --settle-seconds 1 --idle-seconds 5 --audit-collisions --report idle.json
 ```
 
 Investigate findings against the intended task. The checker uses naming and passive-motion heuristics, so a finding is not by itself proof of a model defect. At minimum, investigate:

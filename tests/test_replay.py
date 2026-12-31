@@ -1,5 +1,6 @@
 """Deterministic integration-state replay and geometry exchange without a graphics context."""
 
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -13,7 +14,7 @@ import numpy as np
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/mujoco/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import mujoco_record as record  # noqa: E402
-from mujoco_replay import apply_equipment, frames, restore_frame  # noqa: E402
+from mujoco_replay import apply_equipment, frames, read_episode, restore_frame  # noqa: E402
 from mujoco_blender_sync import export_sequence  # noqa: E402
 
 
@@ -182,6 +183,34 @@ class ReplayTests(unittest.TestCase):
                 pass
         self.assertEqual(self.output.read_text(), "keep")
 
+    def test_seeded_initial_state_and_legacy_stream(self):
+        metadata = {"randomization": {"speed": 0.5}}
+        self.data.qvel[0] = metadata["randomization"]["speed"]
+        with record.Recorder(self.scene, self.model, self.output, seed=0, metadata=metadata) as run:
+            metadata["randomization"]["speed"] = 3
+            run.capture(self.data)
+        episode = read_episode(self.model, self.output, scene=self.scene)
+        self.assertEqual(episode["seed"], 0)
+        self.assertEqual(episode["randomization"]["speed"], 0.5)
+        mj.mj_step(self.model, self.data, nstep=10)
+        expected = self.data.qpos.copy()
+        restore_frame(self.model, self.data, self.output, 0, scene=self.scene)
+        mj.mj_step(self.model, self.data, nstep=10)
+        np.testing.assert_array_equal(self.data.qpos, expected)
+        header, frame, _ = self.output.read_bytes().splitlines(keepends=True)
+        old = json.loads(frame)
+        del old["episode"]
+        content = header + json.dumps(old).encode() + b"\n"
+        footer = dict(frames=1, sha256=hashlib.sha256(content).hexdigest())
+        self.output.write_bytes(content + json.dumps(footer).encode() + b"\n")
+        self.assertIsNone(read_episode(self.model, self.output, scene=self.scene))
+        self.assertEqual(list(self.sequence()), [0])
+
+    def test_bad_metadata(self):
+        for metadata in ({"seed": 1}, {"test": float("nan")}, []):
+            with self.assertRaises(ValueError):
+                record.episode_metadata(metadata=metadata)
+
     def test_equipment_changes_reject_out_of_range_references(self):
         base = record.baseline(self.scene)
         for changes in (
@@ -213,6 +242,8 @@ class ReplayTests(unittest.TestCase):
                 str(self.scene),
                 "--key",
                 "start",
+                "--seed",
+                "42",
                 "--stride",
                 "10",
                 "--plan",
@@ -222,5 +253,9 @@ class ReplayTests(unittest.TestCase):
             ],
         ):
             record.main()
+        self.assertEqual(
+            read_episode(self.model, self.output, scene=self.scene),
+            {"seed": 42, "keyframe": "start"},
+        )
         result = [(self.data.time, self.data.ctrl[0]) for _ in self.sequence()]
         np.testing.assert_allclose(result, [(0, 1), (0.02, 0), (0.03, 0)])
